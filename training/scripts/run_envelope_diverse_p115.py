@@ -84,16 +84,20 @@ CONFIG = {
     "train_seeds": [1, 2],
 }
 RULES = (
-    "Prospective. Fresh panels: P115 multi-genre (24) and P114 electronic (16); primary analysis "
-    "on rights-screen-passing works of each panel (all works also reported). (1) Work diversity: "
-    "arm A (P113 architecture, matched segments/updates) has missing-region half-ERB RMS below the "
-    "preserved P113 candidate, pooled over both panels, interval below zero in both seeds. "
-    "(2) Capacity: arm B below arm A of the same seed, pooled, interval below zero in both seeds. "
-    "(3) Candidate: an arm qualifies if, in both seeds and on each panel separately, ERB RMS is "
-    "below the native P74 parent (interval below zero) and clean preserved LSD versus P74 is not "
-    "an 'increase'. If both qualify, B is preferred only if rule 2 holds; otherwise A. "
-    "(4) Runtime: arm B native worker processing max below 2.0 ms per hop at 48 kHz stereo. "
-    "Hip hop remains an unresolved coverage gap. No promotion."
+    "Prospective; evaluation clause amended after P116 (unbounded-state drift on long streams) "
+    "and before registration. Fresh panels: P115 multi-genre (24) and P114 electronic (16), "
+    "native soundex-stream-eval, SmoothKnee, gate [0, 6] dB, 64-s excerpts (P116 preparation). "
+    "Primary deployment for arms A, B and the preserved P113 comparator is bounded context "
+    "(period 256, warmup 32: the 256-frame training segments, P116); streaming is reported. "
+    "Primary analysis on rights-screen-passing works of each panel (all works also reported). "
+    "(1) Work diversity: arm A (P113 architecture, matched segments/updates) has missing-region "
+    "half-ERB RMS below the preserved P113 candidate, pooled over both panels, interval below "
+    "zero in both seeds. (2) Capacity: arm B below arm A of the same seed, pooled, interval below "
+    "zero in both seeds. (3) Candidate: an arm qualifies if, in both seeds and on each panel "
+    "separately, ERB RMS is below the native P74 parent (interval below zero) and clean "
+    "preserved LSD versus P74 is not an 'increase'. If both qualify, B is preferred only if "
+    "rule 2 holds; otherwise A. (4) Runtime: arm B bounded native worker processing max below "
+    "2.0 ms per hop at 48 kHz stereo. Hip hop remains an unresolved coverage gap. No promotion."
 )
 
 
