@@ -13,6 +13,32 @@ see the latest status in the table and [research index](research.md).
 
 ## How to use this record
 
+[P117 carried state](envelope-carried-p117.md) failed its primary
+history-use rule and its candidate rule. Carried streaming minus restart
+bounded ERB RMS was +2.16 [+1.36, +2.97] and +1.65 [+0.98, +2.35] dB (34/40
+adverse in each seed), on 64-s native excerpts of the P115 and P114 panels.
+Seed 1 versus P74 on the P115 panel was -0.81 [-2.69, +0.92]. Stream
+stability was met. The deficit is a stationary under-prediction present from
+the first 16 s, and history worsened the same weights by +1.57/+1.07 dB
+against bounded. Training-side validation (all-band level L1) did not
+anticipate this. Evidence is in `data/runs/envelope-carried-p117-20261129/`
+and `data/runs/long-evaluation-p117-20261129/`. Revisit only after
+separating overfitting from the validation ruler, and with a registered
+change that limits work-specific context fitting, on newly reserved long
+excerpts.
+
+[P115 work diversity](envelope-diverse-p115.md) failed its work-diversity
+rule and its capacity rule. Arm A minus bounded P113 was -0.36 [-0.66, -0.09]
+and -0.10 [-0.38, +0.17] dB (screen-passing works). B minus A was -0.04
+[-0.17, +0.09] and +0.14 [-0.09, +0.44]. Both arms met the candidate rule
+against P74 (-2.9 to -3.9 dB) and the B runtime rule (1.80 ms per hop at 48
+kHz stereo). The additions were 103 electronic works from four authors, all
+four of whom also appear on the P114 panel; excluding those works does not
+change the result. Evidence is in `data/runs/envelope-diverse-p115-20261129/` and
+`data/runs/long-evaluation-p117-20261129/`. Revisit diversity with genre
+breadth beyond electronic. Do not add capacity to this recipe without a new
+bottleneck hypothesis.
+
 [P116 bounded context](bounded-context-p116.md) failed its registered
 state-policy rule on the reserved 24-work P116 panel (64-s native excerpts).
 Bounded minus streaming ERB RMS was -0.46 [-0.98, +0.02] dB for seed 1 (10/24

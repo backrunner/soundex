@@ -1,5 +1,25 @@
 # Research status and experiment history
 
+[P117](envelope-carried-p117.md) trained the envelope GRU with the true
+stream state carried across consecutive windows of 30-s crops, against a
+restart control that reads identical windows and differs only in initial
+state. Carried training removed the long-stream drift: last minus first 16-s
+part was +0.14 / +0.20 dB, against +2.92 dB for restart streaming in seed 2.
+But on the fresh P115/P114 panels (64-s native excerpts) it settled lower and
+was worse than the restart arm deployed with bounded context, by +2.16 / +1.65
+dB ERB RMS (34/40 recordings adverse). Its primary rule failed. History
+beyond about 0.7 s hurt this model on new works. Bounded context remains the
+deployment of choice.
+
+[P115](envelope-diverse-p115.md) added the 103 accepted electronic expansion
+works at a matched segment and update budget (326 train works), with a
+hidden-192 capacity arm. Under bounded deployment, both arms beat the native
+P74 parent by about 3-4 dB on both fresh panels. Neither the work-diversity
+rule nor the capacity rule was met. Against bounded P113, arm A was -0.36
+[-0.66, -0.09] and -0.10 [-0.38, +0.17] dB, and capacity changed nothing. The
+P114 panel shares four authors with the accepted training works; excluding
+them leaves the result unchanged.
+
 [P116](bounded-context-p116.md) found that the P113 envelope GRU drifts when
 deployed as one unbounded stream. It was trained only on 0.68-s segments. On
 64-s excerpts of exposed works, its missing-band bias for seed 2 fell from
