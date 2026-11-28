@@ -13,6 +13,23 @@ see the latest status in the table and [research index](research.md).
 
 ## How to use this record
 
+[P116 bounded context](bounded-context-p116.md) failed its registered
+state-policy rule on the reserved 24-work P116 panel (64-s native excerpts).
+Bounded minus streaming ERB RMS was -0.46 [-0.98, +0.02] dB for seed 1 (10/24
+adverse, including four of six ambient works) and -2.60 [-3.39, -1.74] for
+seed 2. Its candidate rule was met: -3.67/-3.92 dB against the native P74
+parent in both seeds. Other costs and failures:
+- paired preserved LSD rose by +0.38 [+0.01, +0.95] dB for seed 2;
+- bench availability failed for bounded 44.1 kHz stereo (0.145% worker misses
+  alongside late producer hops; processing max 0.55 ms).
+
+Streaming P113 seed 2 did not resolve against P74 on these excerpts (-1.32
+[-3.34, +0.52] dB), a scope limit on P113's 10-s result. Evidence is in
+`data/runs/bounded-context-p116-20261129/`. Revisit the state policy with
+training-side carried state against a matched restart control on newly
+reserved long excerpts. Do not retune the period, warmup or crossfade on this
+panel.
+
 [P113 envelope scale](envelope-scale-p113.md) met its primary rule but
 failed its incremental rule. ERB RMS versus the gated P111 candidate of the same
 seed was -0.53 [-1.47, +0.59] and -0.68 [-1.49, +0.23] dB: broader exposure and a

@@ -1,5 +1,20 @@
 # Research status and experiment history
 
+[P116](bounded-context-p116.md) found that the P113 envelope GRU drifts when
+deployed as one unbounded stream. It was trained only on 0.68-s segments. On
+64-s excerpts of exposed works, its missing-band bias for seed 2 fell from
+-4.9 to -10.3 dB over the minute, so the 10-s panel scores of P107-P113
+understate deployed error. Bounding the state age to the trained range keeps
+the error flat, with no training: two staggered instances restart every 256
+hops and are crossfaded in log10. On a newly reserved 24-work panel with 64-s
+native excerpts, bounded P113 beats the P74 parent by 3.7/3.9 dB ERB RMS in
+both seeds (intervals below zero), and clean preservation does not increase.
+The registered state-policy rule still failed. Against streaming, seed 2
+improves by 2.6 dB, but seed 1's interval crosses zero (-0.46 [-0.98, +0.02]),
+and the added fill raises paired preserved LSD by 0.25/0.38 dB. Streaming seed
+2 no longer resolves against P74 on long streams. Worst-case compute is 0.93
+ms per hop, and one bench case failed availability.
+
 [P114](envelope-diagnosis-p114.md) diagnosed the remaining envelope gap with
 no training. The clean-input gate (about 0.2 dB), the detector region and the
 copy-up source are small factors, and level calibration does not help. The error
