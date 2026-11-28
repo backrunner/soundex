@@ -203,7 +203,18 @@ def register(out, binary, commit):
             "data/runs/stream-diagnosis-p116-20261129",
             "data/runs/bounded-dev-p116-20261129",
         ],
-        "code_sha256": {str(p.relative_to(REPO)): sha(p) for p in code},
+        # Committed blobs, not the working tree (which may hold unrelated edits).
+        "code_sha256": {
+            str(p.relative_to(REPO)): hashlib.sha256(
+                subprocess.run(
+                    ["git", "show", f"{commit}:{p.relative_to(REPO)}"],
+                    cwd=REPO,
+                    check=True,
+                    capture_output=True,
+                ).stdout
+            ).hexdigest()
+            for p in code
+        },
     }
     (out / "registration.json").write_text(json.dumps(registration, indent=1))
     print(json.dumps({"artifacts": arts, "binary": registration["binary"]}, indent=1))
