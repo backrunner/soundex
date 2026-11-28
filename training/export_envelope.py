@@ -29,8 +29,21 @@ def tensors(model):
     return [(n, sd[n].detach().to(torch.float32).cpu().numpy()) for n in names]
 
 
-def write(model, target, path, *, warmup_frames=32, provenance=None, fill_gate_db=None):
-    """Write `model` to `path`; returns the header dict."""
+def write(
+    model,
+    target,
+    path,
+    *,
+    warmup_frames=32,
+    provenance=None,
+    fill_gate_db=None,
+    context_period_frames=None,
+):
+    """Write `model` to `path`; returns the header dict.
+
+    `context_period_frames` (P116) declares bounded GRU context: two staggered
+    instances restarted every `period` hops (see `evaluation.envelope_fill`).
+    """
     if target not in ("deficit", "level"):
         raise ValueError("target must be deficit or level")
     if model.arm != "band":
@@ -58,6 +71,11 @@ def write(model, target, path, *, warmup_frames=32, provenance=None, fill_gate_d
     }
     if fill_gate_db is not None:  # Absent key = no gate, as in P110 artifacts.
         header["fill_gate_db"] = [float(v) for v in fill_gate_db]
+    if context_period_frames is not None:  # Absent key = one unbounded stream (P110-P113).
+        period = int(context_period_frames)
+        if period % 2 or period // 2 <= int(warmup_frames):
+            raise ValueError("context period must be even and above twice the warmup")
+        header["context_period_frames"] = period
     blob = json.dumps(header, sort_keys=True).encode()
     Path(path).write_bytes(MAGIC + struct.pack("<I", len(blob)) + blob + payload)
     return header

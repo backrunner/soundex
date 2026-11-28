@@ -6,6 +6,12 @@
 //! `weight_hh [3H,H]`, `bias_ih [3H]`, `bias_hh [3H]`, then `out.weight [O,H]`,
 //! `out.bias [O]`. GRU gates are ordered r, z, n as in `torch.nn.GRU`. This is
 //! an experimental opt-in format, not the production ONNX artifact contract.
+//!
+//! Optional header `context_period_frames` (P116) bounds GRU state age to the
+//! training segment length: two instances restart from a zero state every
+//! `period` hops, staggered by `period / 2`, and their outputs are crossfaded
+//! with [`context_weight`] so only states aged `[warmup, period)` contribute.
+//! Absent means one unbounded stream (P110-P113 behavior).
 
 use std::path::Path;
 
@@ -16,6 +22,7 @@ use crate::error::{Result, SoundExError};
 
 const MAGIC: &[u8; 8] = b"SXENV001";
 const MAX_PARAMETERS: usize = 2_000_000;
+const MAX_CONTEXT_PERIOD: usize = 1 << 20;
 
 fn invalid(message: impl Into<String>) -> SoundExError {
     SoundExError::ModelContract(message.into())
@@ -31,6 +38,7 @@ pub struct EnvelopeModel {
     target: FillTarget,
     warmup_frames: usize,
     fill_gate_db: Option<(f32, f32)>,
+    context_period_frames: Option<usize>,
     w_in: Vec<f32>,
     b_in: Vec<f32>,
     w_ih: Vec<Vec<f32>>,
@@ -129,6 +137,23 @@ impl EnvelopeModel {
                 Some(pair)
             }
         };
+        let warmup_frames = number("warmup_frames")?;
+        // Optional bounded GRU context (P116); absent means one unbounded stream.
+        let context_period_frames = match header.get("context_period_frames") {
+            None | Some(serde_json::Value::Null) => None,
+            Some(value) => {
+                let period = value
+                    .as_u64()
+                    .map(|v| v as usize)
+                    .ok_or_else(|| invalid("context_period_frames must be an integer"))?;
+                if period % 2 != 0 || period / 2 <= warmup_frames || period > MAX_CONTEXT_PERIOD {
+                    return Err(invalid(
+                        "context_period_frames must be even, above twice the warmup and bounded",
+                    ));
+                }
+                Some(period)
+            }
+        };
         let (input, hidden, layers, output) = (
             number("input")?,
             number("hidden")?,
@@ -181,8 +206,9 @@ impl EnvelopeModel {
             layers,
             output,
             target,
-            warmup_frames: number("warmup_frames")?,
+            warmup_frames,
             fill_gate_db,
+            context_period_frames,
             w_in,
             b_in,
             w_ih,
@@ -212,6 +238,10 @@ impl EnvelopeModel {
     }
     pub fn fill_gate_db(&self) -> Option<(f32, f32)> {
         self.fill_gate_db
+    }
+    /// Bounded GRU context period in hops (P116), or `None` for one unbounded stream.
+    pub fn context_period_frames(&self) -> Option<usize> {
+        self.context_period_frames
     }
     pub fn payload_sha256(&self) -> &str {
         &self.payload_sha256
@@ -269,6 +299,37 @@ impl EnvelopeModel {
             scratch.hidden_in.copy_from_slice(hidden);
         }
         affine(&self.w_out, &self.b_out, &scratch.hidden_in, out);
+    }
+}
+
+/// State ages `(instance 0, instance 1)` at stream hop `hop` under bounded context.
+///
+/// Instance 0 restarts at hops 0, P, 2P, ...; instance 1 at P/2, 3P/2, ... and
+/// before its first restart runs from hop 0 (identical to instance 0).
+pub fn context_ages(hop: u64, period: u64) -> (u64, u64) {
+    let half = period / 2;
+    let second = if hop < half {
+        hop
+    } else {
+        (hop - half) % period
+    };
+    (hop % period, second)
+}
+
+/// Crossfade weight of a state `age` hops old: zero during warmup, a linear ramp
+/// to one at P/2, one for `warmup` hops, then a linear ramp to zero at P. Two
+/// instances staggered by P/2 sum to one (matches `envelope_fill.context_weight`).
+pub fn context_weight(age: u64, period: u64, warmup: u64) -> f32 {
+    let half = period / 2;
+    let ramp = (half - warmup) as f32;
+    if age < warmup {
+        0.0
+    } else if age < half {
+        (age - warmup) as f32 / ramp
+    } else if age < half + warmup {
+        1.0
+    } else {
+        (1.0 - (age - half - warmup) as f32 / ramp).max(0.0)
     }
 }
 

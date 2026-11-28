@@ -268,3 +268,41 @@ fn envelope_mode_allocates_nothing_in_worker_or_realtime_callback() {
     assert!(output.iter().all(|sample| sample.is_finite()));
     realtime.shutdown();
 }
+
+#[test]
+fn bounded_envelope_context_allocates_nothing_in_worker_hops() {
+    let bytes = std::fs::read(model_path("envelope-probe.sxenv")).unwrap();
+    let length = u32::from_le_bytes(bytes[8..12].try_into().unwrap()) as usize;
+    let mut header: serde_json::Value = serde_json::from_slice(&bytes[12..12 + length]).unwrap();
+    header["context_period_frames"] = serde_json::json!(16);
+    let blob = serde_json::to_vec(&header).unwrap();
+    let mut artifact = bytes[..8].to_vec();
+    artifact.extend_from_slice(&(blob.len() as u32).to_le_bytes());
+    artifact.extend_from_slice(&blob);
+    artifact.extend_from_slice(&bytes[12 + length..]);
+    let path = std::env::temp_dir().join(format!(
+        "soundex-alloc-bounded-{}.sxenv",
+        std::process::id()
+    ));
+    std::fs::write(&path, artifact).unwrap();
+    let mut config = SoundExConfig::with_model(path)
+        .channels(2)
+        .enhancement_mode(EnhancementMode::Envelope);
+    config.min_bandwidth_ratio = 1.0;
+    let mut processor = SoundExProcessor::new(config).unwrap();
+    let input = stereo_tone(128);
+    let mut output = [0.0; 256];
+    for _ in 0..8 {
+        processor.process_frame(&input, &mut output).unwrap();
+    }
+    // Cover restarts of both instances and the crossfade (period 16).
+    let (result, allocations) = count_allocations(|| {
+        for _ in 0..64 {
+            processor.process_frame(&input, &mut output)?;
+        }
+        Ok::<_, soundex_core::SoundExError>(())
+    });
+    result.unwrap();
+    assert_eq!(allocations, 0, "bounded envelope worker hops");
+    assert!(output.iter().all(|sample| sample.is_finite()));
+}

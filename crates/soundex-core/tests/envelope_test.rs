@@ -162,3 +162,93 @@ fn fill_gate_is_optional_and_validated() {
         );
     }
 }
+
+fn bounded_probe(period: u64) -> PathBuf {
+    let path = std::env::temp_dir().join(format!(
+        "soundex-envelope-bounded-{period}-{}.sxenv",
+        std::process::id()
+    ));
+    std::fs::write(
+        &path,
+        with_header_field("context_period_frames", serde_json::json!(period)),
+    )
+    .unwrap();
+    path
+}
+
+#[test]
+fn bounded_context_header_is_optional_and_validated() {
+    let plain = EnvelopeModel::load(&fixture("envelope-probe.sxenv"), 256, 128).unwrap();
+    assert_eq!(plain.context_period_frames(), None);
+    let null = with_header_field("context_period_frames", serde_json::Value::Null);
+    assert_eq!(
+        EnvelopeModel::from_bytes(&null, 256, 128)
+            .unwrap()
+            .context_period_frames(),
+        None
+    );
+    let bounded = with_header_field("context_period_frames", serde_json::json!(16));
+    assert_eq!(
+        EnvelopeModel::from_bytes(&bounded, 256, 128)
+            .unwrap()
+            .context_period_frames(),
+        Some(16)
+    );
+    // Probe warmup is 4 hops: the period must be even and above twice the warmup.
+    for bad in [
+        serde_json::json!(15),
+        serde_json::json!(8),
+        serde_json::json!(0),
+        serde_json::json!("256"),
+    ] {
+        assert!(EnvelopeModel::from_bytes(
+            &with_header_field("context_period_frames", bad),
+            256,
+            128
+        )
+        .is_err());
+    }
+}
+
+#[test]
+fn bounded_context_weights_cover_supervised_ages_and_sum_to_one() {
+    use soundex_core::envelope::{context_ages, context_weight};
+    let (period, warmup) = (256u64, 32u64);
+    for age in 0..warmup {
+        assert_eq!(context_weight(age, period, warmup), 0.0);
+    }
+    assert_eq!(context_weight(period / 2, period, warmup), 1.0);
+    for hop in 0..5 * period {
+        let (a0, a1) = context_ages(hop, period);
+        assert!(a0 < period && a1 < period);
+        if hop < period / 2 {
+            assert_eq!(a0, a1, "identical before the first stagger");
+        } else {
+            let total = context_weight(a0, period, warmup) + context_weight(a1, period, warmup);
+            assert!((total - 1.0).abs() < 1e-6, "hop {hop}: {total}");
+        }
+    }
+    assert_eq!(context_ages(period / 2, period), (period / 2, 0));
+    assert_eq!(context_ages(period, period), (0, period / 2));
+}
+
+#[test]
+fn bounded_stream_is_finite_dry_in_warmup_and_deterministic() {
+    let rate = 48_000;
+    let input = lowpassed(rate as usize, 2, rate);
+    let mut bounded_config = config(2, rate);
+    bounded_config.model_path = bounded_probe(16);
+    let mut bounded = SoundExProcessor::new(bounded_config).unwrap();
+    let mut streamed = SoundExProcessor::new(config(2, rate)).unwrap();
+    let first = bounded.process_buffer(&input).unwrap();
+    let plain = streamed.process_buffer(&input).unwrap();
+    assert!(first.iter().all(|v| v.is_finite()));
+    // Before the first stagger (8 hops) both instances equal the unbounded stream.
+    assert_eq!(first[..2 * (8 * 128 - 128)], plain[..2 * (8 * 128 - 128)]);
+    assert_ne!(
+        first, plain,
+        "bounded context must change later predictions"
+    );
+    bounded.reset();
+    assert_eq!(bounded.process_buffer(&input).unwrap(), first);
+}
