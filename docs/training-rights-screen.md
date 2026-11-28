@@ -133,3 +133,22 @@ The 107 verified works are written as **proposed** records in
 `data/source-discovery/expansion-acceptance-proposal-20261125.jsonl`.
 Acceptance is the maintainer's decision. Accepted rows (status `accepted`) go to
 `data/catalogs/expansion-review-acceptance.jsonl`, which P115 requires.
+
+## Maintainer acceptance (2026-11-29)
+
+The maintainer accepted all 107 proposed records in full:
+- Dafuqex 56, Humworks 31, epi-chord 10, Artificial.Music 10;
+- all electronic;
+- each with an explicit CC BY grant on the creator's official page and no
+  unresolved issues.
+
+They are written with status `accepted` to
+`data/catalogs/expansion-review-acceptance.jsonl` (SHA-256
+`18e0d967b94a...`). Each row keeps its proposal evidence and the proposal file
+hash (`dedac7d59b7c...`).
+
+The 556 unverified and 8 contradicted works remain excluded from training.
+Undisclosed sample clearance is still not certified, so the release-time
+rights review is unchanged. Electronic coverage grows from 46 to about 153
+works, but the additions come from four authors, two of whom contribute 87
+works. Genre breadth outside electronic and hip-hop coverage are unchanged.
