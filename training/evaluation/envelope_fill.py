@@ -9,6 +9,8 @@ a Python proxy; native Rust correspondence is a separate, required check.
 SPDX-License-Identifier: Apache-2.0
 """
 
+import itertools
+
 import numpy as np
 import torch
 
@@ -79,10 +81,72 @@ def predict(model, power, rate):
     return y[0].double().numpy() + ref[:, None]
 
 
-def fill_channel(pcm, rate, mode, model=None, reference=None, gate_db=None):
+def context_weight(age, period, warmup):
+    """P116 bounded-context crossfade weight of a GRU state that is `age` frames old.
+
+    Zero during warmup, a linear ramp to one at period/2, one for `warmup` frames,
+    then a linear ramp to zero at `period`. Two instances staggered by period/2
+    have weights summing to one, and only states aged [warmup, period) - the ages
+    supervised by `period`-frame training segments - contribute.
+    """
+    half = period // 2
+    ramp = half - warmup
+    age = np.asarray(age, np.float64)
+    up = np.clip((age - warmup) / ramp, 0.0, 1.0)
+    down = np.clip(1.0 - (age - half - warmup) / ramp, 0.0, 1.0)
+    return np.where(age < half, up, down)
+
+
+def context_ages(frames, period):
+    """Per-frame state age of the two bounded-context instances.
+
+    Instance 0 restarts from a zero state at frames 0, P, 2P, ...; instance 1 at
+    P/2, 3P/2, ... and before its first restart runs from frame 0 (equal to 0).
+    """
+    t = np.arange(frames)
+    half = period // 2
+    return t % period, np.where(t < half, t, (t - half) % period)
+
+
+def _chunked(model, x, starts):
+    """Run the GRU from a zero state over each [start, next start) chunk."""
+    spans = list(itertools.pairwise([*starts, len(x)]))
+    longest = max(b - a for a, b in spans)
+    batch = np.zeros((len(spans), longest, x.shape[1]), np.float32)
+    for i, (a, b) in enumerate(spans):
+        batch[i, : b - a] = x[a:b]
+    with torch.no_grad():
+        y, _ = model(torch.as_tensor(batch))
+    y = y.double().numpy()
+    return np.concatenate([y[i, : b - a] for i, (a, b) in enumerate(spans)])
+
+
+def predict_bounded(model, power, rate, period, warmup):
+    """Absolute log10 power per unit with P116 bounded GRU context (see `context_weight`).
+
+    Equivalent to stepping two causal instances frame by frame with the scheduled
+    zero-state restarts and mixing their log10 outputs; no frame uses future input.
+    """
+    if period % 2 or not 0 <= warmup < period // 2:
+        raise ValueError("bounded context needs an even period and warmup < period/2")
+    x, ref = features(power, rate)
+    n, half = len(x), period // 2
+    y0 = _chunked(model, x, list(range(0, n, period)))
+    y1 = _chunked(model, x, [0, *range(half, n, period)])
+    a0, a1 = context_ages(n, period)
+    w0, w1 = context_weight(a0, period, warmup), context_weight(a1, period, warmup)
+    early = np.arange(n) < half  # Both instances are identical before the first stagger.
+    w0, w1 = np.where(early, 1.0, w0), np.where(early, 0.0, w1)
+    if not np.allclose(w0 + w1, 1.0):
+        raise AssertionError("bounded-context weights must sum to one")
+    return w0[:, None] * y0 + w1[:, None] * y1 + ref[:, None]
+
+
+def fill_channel(pcm, rate, mode, model=None, reference=None, gate_db=None, context=None):
     """One physical channel. mode: 'band' | 'bin' | 'band_deficit' (model) or
     'oracle_band' (reference). Level modes fill max(predicted - present, 0);
-    'band_deficit' predicts the missing band energy itself and adds it directly."""
+    'band_deficit' predicts the missing band energy itself and adds it directly.
+    `context=(period, warmup)` selects P116 bounded GRU context; None streams."""
     pcm = np.asarray(pcm, np.float64)
     power, spec = stft_power(pcm)
     padded = np.concatenate([np.zeros(FFT_SIZE - HOP), pcm, np.zeros(len(spec) * HOP - len(pcm))])
@@ -92,7 +156,11 @@ def fill_channel(pcm, rate, mode, model=None, reference=None, gate_db=None):
         ref_power, _ = stft_power(reference)
         target = np.log10(ref_power @ band_matrix(rate) + 1e-30)
     elif mode in ("band", "bin", "band_deficit"):
-        target = predict(model, power, rate)
+        target = (
+            predict(model, power, rate)
+            if context is None
+            else predict_bounded(model, power, rate, *context)
+        )
     else:
         raise ValueError("unknown fill mode")
     hz = bin_hz(rate)
@@ -133,13 +201,13 @@ def fill_channel(pcm, rate, mode, model=None, reference=None, gate_db=None):
     return wola(out, len(pcm)), {"active_frames": int(needs.sum()), "frames": len(needs)}
 
 
-def render(pcm, rate, mode, model=None, reference=None, gate_db=None):
+def render(pcm, rate, mode, model=None, reference=None, gate_db=None, context=None):
     """[samples, channels]; each physical channel keeps independent state."""
     pcm = np.asarray(pcm, np.float64)
     outs, info = [], []
     for c in range(pcm.shape[1]):
         ref = None if reference is None else np.asarray(reference, np.float64)[:, c]
-        y, i = fill_channel(pcm[:, c], rate, mode, model, ref, gate_db)
+        y, i = fill_channel(pcm[:, c], rate, mode, model, ref, gate_db, context)
         outs.append(y)
         info.append(i)
     return np.stack(outs, 1), info
