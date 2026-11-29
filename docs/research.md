@@ -1,5 +1,17 @@
 # Research status and experiment history
 
+[P119](confirmation-p119.md) froze the bounded envelope candidate (P115
+arm A, context 256/32) and tested it once, under rules registered before any
+audio, on 32 never-scored works (64-s native excerpts). It met both
+confirmatory rules in both seeds. ERB RMS versus the native P74 parent was
+-2.38 [-3.64, -1.28] and -2.21 [-3.48, -1.11] dB, and clean preserved LSD did
+not increase (-0.06 / -0.29). Missing LSD improved by 1.7-1.9 dB. The
+retained-band cost (+0.13 / +0.20) was not resolved. Counterexamples:
+weak-band under-fill of ambient works, and band-limited masters that both
+systems over-fill by up to about 35 dB. It is the confirmed experimental
+candidate, pending listening, real-device checks and a production-contract
+decision.
+
 [P118](cross-source-tail-p118.md) diagnosed, without training, why every
 envelope model is 2-3 dB worse on new sources than on TRAIN-side validation.
 History in P117's carried model helps on training works (-0.8 to -1.1 dB),
