@@ -1,5 +1,17 @@
 # Research status and experiment history
 
+[P118](cross-source-tail-p118.md) diagnosed, without training, why every
+envelope model is 2-3 dB worse on new sources than on TRAIN-side validation.
+History in P117's carried model helps on training works (-0.8 to -1.1 dB),
+barely on validation (-0.2) and hurts on new sources (+0.5 to +2.6), so long
+context fits sources. The panel gap is a tail. Some of it is audible
+under-fill of bright recordings, with the missing band at -35 to -40 dBFS
+rendered 10-31 dB short; the rest is weak bands. How far the high band
+continues past the cutoff is tracked on training sources but not new ones,
+and it is barely predictable from the local input slope (r 0.23-0.50). A
+20-trial blinded long-excerpt pack (bounded P115-A, P74, untreated) replaces
+the unrated P111 pack.
+
 [P117](envelope-carried-p117.md) trained the envelope GRU with the true
 stream state carried across consecutive windows of 30-s crops, against a
 restart control that reads identical windows and differs only in initial
