@@ -188,3 +188,47 @@ of restoring it.
    envelope versus P74, and state that similarity means any audible
    difference from the reference, including "cleaner".
 4. Use more than one listener.
+
+## 6. What "space" and "detail" correspond to (P120 diagnosis)
+
+**Decoding the session's preferences.** The bounded envelope was the
+top-rated stimulus in 9.5 of 20 trials (ties split). The other conditions
+were top-rated as follows: original 5, P74 4, untreated 1, anchor 0.5. The
+envelope also had the single highest rating (trial 3, Vorbis q3, 90/92).
+Positive notes about detail went to P74 (trials 6, 13, 18). Mean differences
+remain within rating noise, as above.
+
+`training/scripts/diagnose_stereo_detail_p120.py` measures the 64-s
+P115/P114 renders (`data/runs/stereo-detail-p120-20261130/`). The listener's
+recurring words "space" and "detail" have physical counterparts that neither
+system restores.
+
+**Stereo collapse in the retained treble.** Codecs couple channels above
+about 8 kHz:
+
+| Codec | Side/mid vs reference | Coherence (reference 0.76) |
+| --- | --- | --- |
+| Vorbis q3, 8-17 kHz | -7 to -9 dB | 0.94-0.97 |
+| MP3 64, 8-14 kHz | -5 to -8 dB | about 0.93 |
+| AAC 96 | near the reference | near the reference |
+
+Below 4 kHz the image is intact. P74 and the envelope leave the retained band
+as the codec left it. The envelope's per-channel copy-up gives about the
+reference width at 11-17 kHz on MP3. At 17-20 kHz it is too wide (side/mid +3
+to +4.5 dB, coherence 0.62-0.69).
+
+**Retained-band holes.** Between 4 kHz and the missing-region start, 13.7% of
+untreated time-frequency cells lie more than 10 dB below the reference,
+19 dB short on average (MP3 64: 25%, 21.5 dB). P74 leaves 13.5% and the
+envelope 13.3%; the envelope's fill acts only above the detector cutoff.
+
+**Directions.**
+1. **Stereo restoration:** parametric stereo in the coupled treble. Predict
+   the reference side/mid ratio and coherence per band from the collapsed
+   input, synthesize the side component with a decorrelator, and give the
+   envelope fill a target coherence instead of the copy-up's own.
+2. **Detail:** hole filling below the cutoff. The envelope model already
+   predicts deficits for every band above 4 kHz; the fill would apply them
+   where the codec zeroed cells.
+
+Both need a stereo ruler and hole ruler registered before any candidate.

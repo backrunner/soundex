@@ -1,5 +1,12 @@
 # Research status and experiment history
 
+[P120 diagnosis](cross-source-tail-p118.md) found the physical
+counterparts of the listener's "space" and "detail" notes. Vorbis q3 and MP3 64
+collapse the stereo image in the retained 8-17 kHz treble (side/mid -5 to -9
+dB, coherence about 0.93-0.97 against 0.76), and they leave 14-25% of
+retained-band cells more than 10 dB short. Neither P74 nor the envelope
+restores either.
+
 The P118 listening session (one listener, 20 trials) was uninformative. The
 hidden reference was rated level with untreated even in trials where
 untreated lacked 7-42 dB above 11 kHz, and the anchor was always detected.
