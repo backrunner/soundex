@@ -56,7 +56,7 @@ def _case(case):
             return_spectrum=True,
         )[0]
         env.append(out)
-        holes.append(hole_fill.fill(out, power, target, needs, bw, rate))
+        holes.append(hole_fill.fill(out, power, target, needs, bw, rate, channel=c))
     waves = {
         "envelope": env,
         "envelope_holes": holes,

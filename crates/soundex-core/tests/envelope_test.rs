@@ -252,3 +252,24 @@ fn bounded_stream_is_finite_dry_in_warmup_and_deterministic() {
     bounded.reset();
     assert_eq!(bounded.process_buffer(&input).unwrap(), first);
 }
+
+#[test]
+fn hole_fill_header_is_optional_and_validated() {
+    let plain = EnvelopeModel::load(&fixture("envelope-probe.sxenv"), 256, 128).unwrap();
+    assert_eq!(plain.hole_fill(), None);
+    let good = serde_json::json!({"gate_db": [0.0, 6.0], "hole_db": 10.0, "seed": 122});
+    let model = EnvelopeModel::from_bytes(&with_header_field("hole_fill", good), 256, 128).unwrap();
+    let holes = model.hole_fill().unwrap();
+    assert_eq!(
+        (holes.gate_db, holes.hole_db, holes.seed),
+        ((0.0, 6.0), 10.0, 122)
+    );
+    for bad in [
+        serde_json::json!({"gate_db": [6.0, 0.0], "hole_db": 10.0, "seed": 1}),
+        serde_json::json!({"gate_db": [0.0, 6.0], "hole_db": 0.0, "seed": 1}),
+        serde_json::json!({"gate_db": [0.0, 6.0], "hole_db": 10.0}),
+        serde_json::json!("on"),
+    ] {
+        assert!(EnvelopeModel::from_bytes(&with_header_field("hole_fill", bad), 256, 128).is_err());
+    }
+}

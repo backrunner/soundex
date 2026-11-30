@@ -382,15 +382,28 @@ impl ChannelProcessor {
     }
 
     /// Allocate envelope state for this physical channel (construction time only).
-    pub(crate) fn attach_envelope(&mut self, model: &EnvelopeModel, config: &SoundExConfig) {
+    pub(crate) fn attach_envelope(
+        &mut self,
+        model: &EnvelopeModel,
+        config: &SoundExConfig,
+        channel_index: u64,
+    ) {
+        let mut fill = EnvelopeFill::new(config.fft_size, config.sample_rate, model.target());
+        if let Some((low, high)) = model.fill_gate_db() {
+            fill = fill.with_gate_db(low, high);
+        }
+        if let Some(holes) = model.hole_fill() {
+            // P122: the channel index is the noise stream, so channels fill independently.
+            fill = fill.with_hole_fill(
+                holes.gate_db.0,
+                holes.gate_db.1,
+                holes.hole_db,
+                holes.seed,
+                channel_index,
+            );
+        }
         self.envelope = Some(EnvelopeChannel {
-            fill: match model.fill_gate_db() {
-                Some((low, high)) => {
-                    EnvelopeFill::new(config.fft_size, config.sample_rate, model.target())
-                        .with_gate_db(low, high)
-                }
-                None => EnvelopeFill::new(config.fft_size, config.sample_rate, model.target()),
-            },
+            fill,
             features: vec![0.0; model.input_len()],
             prediction: vec![0.0; model.output_len()],
             state: vec![0.0; model.state_len()],
@@ -490,6 +503,7 @@ impl ChannelProcessor {
             extension.reset();
         }
         if let Some(envelope) = &mut self.envelope {
+            envelope.fill.reset();
             envelope.state.fill(0.0);
             envelope.prediction.fill(0.0);
             if let Some(second) = &mut envelope.second {

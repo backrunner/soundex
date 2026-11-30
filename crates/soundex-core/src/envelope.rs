@@ -39,6 +39,7 @@ pub struct EnvelopeModel {
     warmup_frames: usize,
     fill_gate_db: Option<(f32, f32)>,
     context_period_frames: Option<usize>,
+    hole_fill: Option<HoleFillConfig>,
     w_in: Vec<f32>,
     b_in: Vec<f32>,
     w_ih: Vec<Vec<f32>>,
@@ -48,6 +49,14 @@ pub struct EnvelopeModel {
     w_out: Vec<f32>,
     b_out: Vec<f32>,
     payload_sha256: String,
+}
+
+/// P122 retained-band hole filling declared by the artifact.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HoleFillConfig {
+    pub gate_db: (f32, f32),
+    pub hole_db: f32,
+    pub seed: u64,
 }
 
 /// Preallocated per-call buffers; one per physical channel.
@@ -154,6 +163,37 @@ impl EnvelopeModel {
                 Some(period)
             }
         };
+        // Optional retained-band hole filling (P122); absent means none.
+        let hole_fill =
+            match header.get("hole_fill") {
+                None | Some(serde_json::Value::Null) => None,
+                Some(value) => {
+                    let gate = value
+                        .get("gate_db")
+                        .and_then(|g| g.as_array())
+                        .filter(|g| g.len() == 2)
+                        .and_then(|g| Some((g[0].as_f64()? as f32, g[1].as_f64()? as f32)));
+                    let hole_db = value
+                        .get("hole_db")
+                        .and_then(|v| v.as_f64())
+                        .map(|v| v as f32);
+                    let seed = value.get("seed").and_then(|v| v.as_u64());
+                    match (gate, hole_db, seed) {
+                        (Some(gate), Some(hole_db), Some(seed))
+                            if gate.0.is_finite() && gate.1 > gate.0 && hole_db > 0.0 =>
+                        {
+                            Some(HoleFillConfig {
+                                gate_db: gate,
+                                hole_db,
+                                seed,
+                            })
+                        }
+                        _ => return Err(invalid(
+                            "hole_fill needs gate_db [low, high], hole_db > 0 and an integer seed",
+                        )),
+                    }
+                }
+            };
         let (input, hidden, layers, output) = (
             number("input")?,
             number("hidden")?,
@@ -209,6 +249,7 @@ impl EnvelopeModel {
             warmup_frames,
             fill_gate_db,
             context_period_frames,
+            hole_fill,
             w_in,
             b_in,
             w_ih,
@@ -238,6 +279,10 @@ impl EnvelopeModel {
     }
     pub fn fill_gate_db(&self) -> Option<(f32, f32)> {
         self.fill_gate_db
+    }
+    /// Retained-band hole filling (P122), or `None`.
+    pub fn hole_fill(&self) -> Option<HoleFillConfig> {
+        self.hole_fill
     }
     /// Bounded GRU context period in hops (P116), or `None` for one unbounded stream.
     pub fn context_period_frames(&self) -> Option<usize> {

@@ -173,10 +173,10 @@ fn build_channels(
     envelope: Option<&EnvelopeModel>,
 ) -> Vec<ChannelProcessor> {
     (0..config.channels)
-        .map(|_| {
+        .map(|index| {
             let mut channel = ChannelProcessor::new(config, context_frames);
             if let Some(model) = envelope {
-                channel.attach_envelope(model, config);
+                channel.attach_envelope(model, config, u64::from(index));
             }
             channel
         })

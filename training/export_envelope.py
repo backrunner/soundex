@@ -38,11 +38,14 @@ def write(
     provenance=None,
     fill_gate_db=None,
     context_period_frames=None,
+    hole_fill=None,
 ):
     """Write `model` to `path`; returns the header dict.
 
     `context_period_frames` (P116) declares bounded GRU context: two staggered
     instances restarted every `period` hops (see `evaluation.envelope_fill`).
+    `hole_fill` (P122) is a dict {"gate_db": [low, high], "hole_db": x, "seed": n}
+    enabling retained-band hole filling (see `evaluation.hole_fill`).
     """
     if target not in ("deficit", "level"):
         raise ValueError("target must be deficit or level")
@@ -76,6 +79,12 @@ def write(
         if period % 2 or period // 2 <= int(warmup_frames):
             raise ValueError("context period must be even and above twice the warmup")
         header["context_period_frames"] = period
+    if hole_fill is not None:  # Absent key = no hole filling (P110-P119 artifacts).
+        header["hole_fill"] = {
+            "gate_db": [float(v) for v in hole_fill["gate_db"]],
+            "hole_db": float(hole_fill["hole_db"]),
+            "seed": int(hole_fill["seed"]),
+        }
     blob = json.dumps(header, sort_keys=True).encode()
     Path(path).write_bytes(MAGIC + struct.pack("<I", len(blob)) + blob + payload)
     return header
