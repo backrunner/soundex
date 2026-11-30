@@ -10,7 +10,8 @@ the envelope fill and before synthesis, per frame and causally:
   side/mid ratio of the intact 1.5-4 kHz anchor region, smoothed causally
   (one-pole, 100 ms) in the log domain and capped at 0 dB (side <= mid); the
   ``oracle`` mode uses the reference's own per-frame band side energy instead;
-* the side deficit max(target - present, 0) passes a soft gate ([3, 9] dB) on the
+* the side deficit max(target - present, 0) passes a soft gate ([21.5, 27.5] dB,
+  calibrated on clean TRAIN material by a pre-stated rule) on the
   persistent collapse depth (target minus the band's own causally smoothed
   side/mid ratio), so natural per-frame fluctuation does not trigger it, and is
   synthesized from mid delayed by a
@@ -27,7 +28,8 @@ from models.envelope_predictor import BANDS, CALIBRATION, HOP, band_matrix, bin_
 
 ANCHOR_HZ = (1500.0, 4000.0)
 SMOOTH_MS = 100.0
-GATE_DB = (3.0, 9.0)  # Narrow-band smoothed ratios wander about +-1-2 dB naturally.
+# Calibrated on clean TRAIN material (calibrate_stereo_gate_p120.py: p99 clean depth 21.36 dB).
+GATE_DB = (21.5, 27.5)
 MAX_RATIO_DB = 0.0
 MAX_GAIN = 1.0  # Side fill never exceeds the delayed mid (onsets, silence).
 DELAY_HOPS = np.random.default_rng(120).integers(2, 9, BANDS)  # Per half-ERB band, fixed.
