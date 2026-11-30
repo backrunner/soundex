@@ -142,11 +142,14 @@ def predict_bounded(model, power, rate, period, warmup):
     return w0[:, None] * y0 + w1[:, None] * y1 + ref[:, None]
 
 
-def fill_channel(pcm, rate, mode, model=None, reference=None, gate_db=None, context=None):
+def fill_channel(
+    pcm, rate, mode, model=None, reference=None, gate_db=None, context=None, return_spectrum=False
+):
     """One physical channel. mode: 'band' | 'bin' | 'band_deficit' (model) or
     'oracle_band' (reference). Level modes fill max(predicted - present, 0);
     'band_deficit' predicts the missing band energy itself and adds it directly.
-    `context=(period, warmup)` selects P116 bounded GRU context; None streams."""
+    `context=(period, warmup)` selects P116 bounded GRU context; None streams.
+    `return_spectrum` returns the filled STFT (before WOLA) for joint-channel stages."""
     pcm = np.asarray(pcm, np.float64)
     power, spec = stft_power(pcm)
     padded = np.concatenate([np.zeros(FFT_SIZE - HOP), pcm, np.zeros(len(spec) * HOP - len(pcm))])
@@ -198,7 +201,10 @@ def fill_channel(pcm, rate, mode, model=None, reference=None, gate_db=None, cont
                     fill *= float(np.clip((ratio - gate_db[0]) / (gate_db[1] - gate_db[0]), 0, 1))
                 gain[sel] = np.sqrt(fill / max(p_pow[sel].sum(), 1e-30))
         out[t, ks] += np.minimum(gain, MAX_GAIN) * patch
-    return wola(out, len(pcm)), {"active_frames": int(needs.sum()), "frames": len(needs)}
+    info = {"active_frames": int(needs.sum()), "frames": len(needs)}
+    if return_spectrum:
+        return out, info
+    return wola(out, len(pcm)), info
 
 
 def render(pcm, rate, mode, model=None, reference=None, gate_db=None, context=None):
