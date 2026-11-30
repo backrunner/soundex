@@ -1,5 +1,21 @@
 # Research status and experiment history
 
+[P120-P122](stereo-holes-p120-p122.md) target the listener's "space" and
+"detail".
+
+Stereo restoration: delayed-mid synthesis works when its target is right. An
+oracle halves Vorbis q3 treble width error and leaves clean input untouched.
+But no zero-training detector separates codec coupling from naturally narrow
+treble. A permissive gate cut Vorbis width error by 1.96 dB but harmed clean
+input (+0.67 dB LSD). The TRAIN-calibrated gate kept -1.09 dB, with a small
+clean cost (+0.075). A learned side predictor (P121) is training.
+
+Retained-band hole filling: this reuses the envelope model's existing
+predictions below the cutoff and needs no training. On exposed panels it cut
+retained-band LSD by 0.38 dB (MP3 64: 1.08 dB) and missing-band ERB RMS by
+0.61 dB (MP3 64: 1.63), with clean input unchanged. It is ported to the native
+stream, and native and proxy scores agree within 0.002 dB.
+
 [P120 diagnosis](cross-source-tail-p118.md) found the physical
 counterparts of the listener's "space" and "detail" notes. Vorbis q3 and MP3 64
 collapse the stereo image in the retained 8-17 kHz treble (side/mid -5 to -9

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SoundEx blinded A/B/X</title>
+<style>
+  body { font: 15px/1.45 -apple-system, system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1d1d1f; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.1rem; margin: 0 0 .5rem; }
+  .card { border: 1px solid #d2d2d7; border-radius: 10px; padding: 1rem 1.2rem; margin: 1rem 0; }
+  .players button { min-width: 6.5rem; padding: .55rem .8rem; margin: .2rem; border-radius: 8px; border: 1px solid #86868b; background: #f5f5f7; font-size: 1rem; cursor: pointer; }
+  .players button.active { background: #0071e3; color: #fff; border-color: #0071e3; }
+  .answers label { display: inline-block; margin: .3rem 1rem .3rem 0; }
+  .muted { color: #6e6e73; } .done { color: #1a7f37; }
+  textarea { width: 100%; min-height: 2.5rem; }
+  input[type=text] { width: 16rem; }
+</style>
+</head>
+<body>
+<h1>SoundEx blinded A/B/X</h1>
+<div class="card">
+  <p><b>How to listen.</b> Use the same headphones and volume throughout. Press <b>A</b>, <b>B</b>, <b>X</b> (and <b>R</b> for the reference
+  when shown) to switch instantly; playback keeps its position. Space pauses. Loop a short passage by pressing play again.</p>
+  <p><b>ABX trials:</b> X is identical to A or to B. Decide which. If you cannot hear a difference, still choose, and mark low confidence.</p>
+  <p><b>Closer trials:</b> choose which of A or B is <i>closer to the reference R</i>. Any audible difference from R counts against a
+  version, even if it sounds "cleaner" or "better" than R.</p>
+  <p>Listener code <input type="text" id="listener"> &nbsp; Equipment <input type="text" id="equipment"></p>
+</div>
+<div id="trials"></div>
+<div class="card">
+  <button id="export">Export answers (JSON)</button> <span id="status" class="muted"></span>
+</div>
+<script>
+const DATA = __TRIAL_DATA__;
+const answers = {};
+let current = null;
+
+function playerFor(trial, label) { return document.getElementById(`${trial.id}-${label}`); }
+
+function switchTo(trial, label) {
+  const target = playerFor(trial, label);
+  if (!target) return;
+  let position = 0, wasPlaying = true;
+  if (current && current.trial === trial.id) {
+    const prev = playerFor(trial, current.label);
+    position = prev.currentTime; wasPlaying = !prev.paused; prev.pause();
+  } else if (current) {
+    const prevTrial = DATA.trials.find(t => t.id === current.trial);
+    playerFor(prevTrial, current.label).pause();
+  }
+  target.currentTime = position;
+  if (wasPlaying) target.play();
+  current = { trial: trial.id, label };
+  document.querySelectorAll(`#${trial.id} .players button`).forEach(b => b.classList.toggle('active', b.dataset.label === label));
+}
+
+function render() {
+  const root = document.getElementById('trials');
+  DATA.trials.forEach((trial, index) => {
+    const labels = trial.kind === 'abx' ? ['A', 'B', 'X'] : ['R', 'A', 'B'];
+    const card = document.createElement('div');
+    card.className = 'card'; card.id = trial.id;
+    const question = trial.kind === 'abx' ? 'Is X the same as A or as B?' : 'Which is closer to the reference R?';
+    const options = trial.kind === 'abx' ? ['A', 'B'] : ['A', 'B'];
+    card.innerHTML = `<h2>Trial ${index + 1} of ${DATA.trials.length} <span class="muted">(${trial.kind === 'abx' ? 'ABX' : 'closer to reference'})</span></h2>
+      <div class="players">${labels.map(l => `<button data-label="${l}">${l}</button><audio id="${trial.id}-${l}" src="${trial.files[l]}" preload="auto"></audio>`).join('')}
+      <button data-stop="1">Stop</button></div>
+      <p>${question}</p>
+      <div class="answers">${options.map(o => `<label><input type="radio" name="${trial.id}-answer" value="${o}"> ${o}</label>`).join('')}
+      &nbsp; Confidence: ${['low', 'medium', 'high'].map(c => `<label><input type="radio" name="${trial.id}-confidence" value="${c}"> ${c}</label>`).join('')}</div>
+      <textarea placeholder="What did you hear? (optional)" id="${trial.id}-notes"></textarea>
+      <span class="muted" id="${trial.id}-state"></span>`;
+    root.appendChild(card);
+    card.querySelectorAll('.players button[data-label]').forEach(b => b.addEventListener('click', () => switchTo(trial, b.dataset.label)));
+    card.querySelector('[data-stop]').addEventListener('click', () => { if (current) playerFor(DATA.trials.find(t => t.id === current.trial), current.label).pause(); });
+    card.addEventListener('change', () => save(trial));
+    card.addEventListener('mouseenter', () => { card.dataset.focus = '1'; });
+    card.addEventListener('mouseleave', () => { card.dataset.focus = ''; });
+  });
+}
+
+function save(trial) {
+  const pick = n => (document.querySelector(`input[name="${trial.id}-${n}"]:checked`) || {}).value || null;
+  answers[trial.id] = { answer: pick('answer'), confidence: pick('confidence'), notes: document.getElementById(`${trial.id}-notes`).value };
+  document.getElementById(`${trial.id}-state`).textContent = answers[trial.id].answer ? 'answered' : '';
+  document.getElementById('status').textContent = `${Object.values(answers).filter(a => a.answer).length} of ${DATA.trials.length} answered`;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+  const focused = [...document.querySelectorAll('.card[data-focus="1"]')].map(c => DATA.trials.find(t => t.id === c.id)).find(Boolean)
+    || (current && DATA.trials.find(t => t.id === current.trial));
+  if (!focused) return;
+  const key = e.key.toUpperCase();
+  if (['A', 'B', 'X', 'R'].includes(key)) { switchTo(focused, key); e.preventDefault(); }
+  if (e.key === ' ' && current) { const p = playerFor(DATA.trials.find(t => t.id === current.trial), current.label); p.paused ? p.play() : p.pause(); e.preventDefault(); }
+});
+
+document.getElementById('export').addEventListener('click', () => {
+  DATA.trials.forEach(save);
+  const blob = new Blob([JSON.stringify({ protocol: DATA.protocol, created_at: new Date().toISOString(),
+    listener: document.getElementById('listener').value, equipment: document.getElementById('equipment').value,
+    answers }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'soundex-abx-answers.json'; a.click();
+});
+render();
+</script>
+</body>
+</html>
