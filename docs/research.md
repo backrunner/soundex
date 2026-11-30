@@ -1,5 +1,13 @@
 # Research status and experiment history
 
+The P118 listening session (one listener, 20 trials) was uninformative. The
+hidden reference was rated level with untreated even in trials where
+untreated lacked 7-42 dB above 11 kHz, and the anchor was always detected.
+The band these codecs remove was not audible to this listener, setup and
+material, so no listening evidence for or against the envelope exists yet.
+Next listening needs HF-audibility screening, physically selected trials,
+lower-bitrate codecs, ABX and several listeners.
+
 [P119](confirmation-p119.md) froze the bounded envelope candidate (P115
 arm A, context 256/32) and tested it once, under rules registered before any
 audio, on 32 never-scored works (64-s native excerpts). It met both

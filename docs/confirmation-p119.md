@@ -118,8 +118,9 @@ clean input. Its retained-band cost is not resolved on this panel. With P116
 fresh panel in a row with the same direction.
 
 It is the confirmed experimental candidate. It does not replace P74:
-- listening ratings are missing (the [P118 pack](cross-source-tail-p118.md)
-  is ready);
+- listening evidence is missing: the [P118 session](cross-source-tail-p118.md)
+  was uninformative, because the removed band was not detected even against
+  untreated input;
 - real-device realtime validation is missing;
 - the native `.sxenv` Envelope mode is outside the production ONNX artifact
   contract, so an explicit production-contract migration would be required.

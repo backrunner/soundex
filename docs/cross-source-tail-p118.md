@@ -115,3 +115,76 @@ reference, consistent with alignment at codec fidelity. The key is in
 - `data/runs/panel-tail-p118-20261129/`
 - `data/runs/edge-step-p118-20261129/`
 - `data/runs/long-listening-p118-20261129/`
+
+## 5. Listening session result (2026-11-30): uninformative, not passing
+
+One listener (code Orchi; headphones, quiet room) rated all 20 trials. The
+ratings are stored as `ratings/orchi-20261130.json` (SHA-256 `aa095eee685f...`).
+`training/scripts/analyze_long_listening_p118.py` decodes them into
+`ratings/analysis.json`. No analysis rule was registered with the pack, so
+everything below is descriptive.
+
+**Compressed trials (16), mean similarity / naturalness:**
+
+| Condition | Similarity | Naturalness |
+| --- | ---: | ---: |
+| Hidden reference | 79.9 | 80.8 |
+| Untreated | 79.9 | 79.6 |
+| P74 parent | 80.5 | 80.0 |
+| Bounded envelope | 81.3 | 79.8 |
+| 3.5 kHz anchor | 59.1 | 62.5 |
+
+Envelope minus P74 similarity was +0.8 [-3.8, +5.8] over trials (8 wins, 1
+tie, 7 losses). The hidden reference ranked first by similarity in only 6 of
+20 trials. The anchor was lowest in 16 of 20.
+
+**Why the compressed trials cannot discriminate.** These reasons were
+measured after rating, from the pack audio:
+- In 9 of 16 trial windows (mostly Vorbis q3 and AAC 96), the codec removed
+  under 1 dB of energy above 11 kHz. Reference, untreated, P74 and envelope
+  were physically near-identical there.
+- In the other 7 (MP3 64, and AAC in one trial), untreated lacked 7-42 dB
+  above 11 kHz. The envelope restored much more of it than P74. Energy above
+  11 kHz relative to the whole program, in dB:
+
+  | Trial | Reference | Untreated | P74 | Envelope |
+  | --- | ---: | ---: | ---: | ---: |
+  | 13 | -21 | -46 | -31 | -26 |
+  | 16 | -53 | -70 | -60 | -54 |
+
+  Even so, the hidden reference was rated level with untreated (-0.3, 3/1/3,
+  a post-hoc subset). The removed band above about 11-13 kHz was not detected
+  by this listener, setup and material, so neither restoration could be
+  heard to help.
+- Trial 9's note that the envelope's "middle part sound level is lower" is
+  not supported by measurement. Its 0.5-s levels match untreated and P74
+  within 0.1 dB in every band.
+- In trial 1 the listener heard the original's own high-frequency noise and
+  rated the versions without it as more similar. Some ratings appear to
+  express preference or cleanliness rather than similarity to the shown
+  reference.
+
+**Clean trials (4).** The envelope scored 86 against 71 for P74 and won all
+four, but this is not physically plausible as perception of the processing.
+P74 and the envelope differ from the original by -91 to -99 and -115 to -133
+dB relative to the program in three trials, and identically (-55 dB, shared
+limiting) in the fourth. It is rating noise; trial-to-trial noise for
+near-identical stimuli is about 10 points.
+
+**Conclusion.** This session provides no listening evidence for or against
+the bounded envelope versus P74 or untreated input. Listening evidence
+remains missing; it has not passed. The session does indicate that, for
+MP3 64 / AAC 96 / Vorbis q3 at 44.1/48 kHz, the band these codecs remove may
+be near or above many listeners' detection, which bounds the perceptual value
+of restoring it.
+
+**Next listening design.** Register these before building the next pack:
+1. Screen each listener's high-frequency audibility with ABX of reference
+   against low-pass versions (16, 14, 12, 10, 8 kHz) on the pack material.
+2. Choose trials by a physical criterion fixed in advance, such as a deficit
+   above 11 kHz of at least 10 dB in the listened window, and include
+   lower-bitrate codecs whose cutoff falls in the audible range.
+3. Use paired ABX or forced choice for restoration versus untreated and
+   envelope versus P74, and state that similarity means any audible
+   difference from the reference, including "cleaner".
+4. Use more than one listener.
