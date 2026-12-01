@@ -118,3 +118,63 @@ def restore(spec_left, spec_right, rate, mode="anchor", reference=None):
     per_bin[:, valid] = gain[:, ids[valid]]
     side = side + per_bin * source
     return mid + side, mid - side
+
+
+def predict_side_deficit(model, input_left, input_right, rate, context=(256, 32)):
+    """P121: absolute log10 side deficit per half-ERB band from the codec input's mid/side
+    spectra, with bounded GRU context (two staggered instances, as the envelope)."""
+    import torch
+
+    from evaluation import envelope_fill as ef
+    from models.stereo_predictor import ms_features
+
+    mid, side = (input_left + input_right) / 2, (input_left - input_right) / 2
+    x, ref = ms_features(np.abs(mid) ** 2 * CALIBRATION, np.abs(side) ** 2 * CALIBRATION, rate)
+    period, warmup = context
+    n, half = len(x), period // 2
+    with torch.no_grad():
+        y0 = ef._chunked(model, x.astype(np.float32), list(range(0, n, period)))
+        y1 = ef._chunked(model, x.astype(np.float32), [0, *range(half, n, period)])
+    a0, a1 = ef.context_ages(n, period)
+    w0, w1 = ef.context_weight(a0, period, warmup), ef.context_weight(a1, period, warmup)
+    early = np.arange(n) < half
+    w0, w1 = np.where(early, 1.0, w0), np.where(early, 0.0, w1)
+    return w0[:, None] * y0 + w1[:, None] * y1 + ref[:, None]
+
+
+def restore_learned(
+    spec_left, spec_right, input_left, input_right, rate, deficit, bandwidth_hz, needs, warmup=32
+):
+    """P121 learned side restoration in bands wholly below the cutoff.
+
+    Target side energy = input side + predicted deficit; the fill is what the current
+    spectra (after envelope and hole filling) still lack, through the envelope soft gate
+    ([0, 6] dB on fill/present side), synthesized from delayed mid with capped gain.
+    Frames before `warmup` or without a detector request are untouched."""
+    from models.envelope_predictor import band_index
+
+    m = band_matrix(rate)
+    side_in = _band_energy((input_left - input_right) / 2, m)
+    mid, side = (spec_left + spec_right) / 2, (spec_left - spec_right) / 2
+    es = _band_energy(side, m)
+    want = np.maximum(side_in + 10**deficit - es, 0.0)
+    ratio_db = 10 * np.log10((want + FLOOR) / (es + FLOOR))
+    gate = np.clip((ratio_db - 0.0) / 6.0, 0.0, 1.0)
+    ids = band_index(rate)
+    resolution = (rate / 2) / (len(ids) - 1)
+    top = np.array(
+        [np.nonzero(ids == b)[0].max() if (ids == b).any() else 10**9 for b in range(BANDS)]
+    )
+    cut = np.clip(np.round(bandwidth_hz / resolution), 1, len(ids) - 1)
+    allowed = (
+        (top[None, :] <= cut[:, None]) & needs[:, None] & (np.arange(len(needs)) >= warmup)[:, None]
+    )
+    want = want * gate * allowed
+    source = delayed_mid(mid, rate)
+    ed = _band_energy(source, m)
+    gain = np.where(ed > 1e-20, np.minimum(np.sqrt(want / np.maximum(ed, FLOOR)), MAX_GAIN), 0.0)
+    per_bin = np.zeros_like(np.abs(mid))
+    valid = ids >= 0
+    per_bin[:, valid] = gain[:, ids[valid]]
+    side = side + per_bin * source
+    return mid + side, mid - side
