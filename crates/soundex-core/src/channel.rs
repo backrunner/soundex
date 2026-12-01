@@ -11,7 +11,7 @@ use soundex_dsp::phase::PhaseSmoother;
 use soundex_dsp::stft::{SpectralFrame, StftAnalyzer, StftSynthesizer};
 
 use crate::config::{EnhancementMode, HighBandGain, PhasePolicy, SoundExConfig};
-use crate::envelope::{context_ages, context_weight, EnvelopeModel, EnvelopeScratch};
+use crate::envelope::{BoundedGruState, EnvelopeModel};
 use crate::error::{Result, SoundExError};
 use crate::processor::ProcessInfo;
 use crate::stream::StreamBuffer;
@@ -152,6 +152,15 @@ impl ChannelProcessor {
         prediction: Option<ArrayView3<'_, f32>>,
         config: &SoundExConfig,
     ) -> Result<ProcessInfo> {
+        self.prepare_synthesis_hop(prediction, config)?;
+        Ok(self.synthesize_hop())
+    }
+
+    pub(crate) fn prepare_synthesis_hop(
+        &mut self,
+        prediction: Option<ArrayView3<'_, f32>>,
+        config: &SoundExConfig,
+    ) -> Result<()> {
         if self.needs_enhancement {
             if let Some(envelope) = &mut self.envelope {
                 envelope.fill.apply(
@@ -170,10 +179,14 @@ impl ChannelProcessor {
                 .copy_from_slice(&self.original.log_magnitude);
             self.synthesis.phase.copy_from_slice(&self.original.phase);
         }
+        Ok(())
+    }
+
+    pub(crate) fn synthesize_hop(&mut self) -> ProcessInfo {
         self.synthesizer
             .synthesize_into(&self.synthesis, &mut self.wet);
         self.limiter.process_buffer(&mut self.wet);
-        Ok(self.info())
+        self.info()
     }
 
     fn enhance(
@@ -393,6 +406,10 @@ impl ChannelProcessor {
         &self.original
     }
 
+    pub(crate) fn synthesis_frame_mut(&mut self) -> &mut SpectralFrame {
+        &mut self.synthesis
+    }
+
     /// Borrow actual synthesis and weights for offline diagnostics only.
     /// Weight storage can be stale during bypass; callers must report zeros then.
     #[cfg(feature = "ort-backend")]
@@ -437,14 +454,7 @@ impl ChannelProcessor {
             fill,
             features: vec![0.0; model.input_len()],
             prediction: vec![0.0; model.output_len()],
-            state: vec![0.0; model.state_len()],
-            scratch: model.scratch(),
-            second: model.context_period_frames().map(|period| BoundedContext {
-                period: period as u64,
-                state: vec![0.0; model.state_len()],
-                prediction: vec![0.0; model.output_len()],
-            }),
-            hop: 0,
+            gru: BoundedGruState::new(model.weights(), model.context_period_frames()),
             current_hop: 0,
         });
     }
@@ -460,51 +470,13 @@ impl ChannelProcessor {
             .fill
             .layout()
             .features_into(&self.original.log_magnitude, &mut envelope.features);
-        let weights = envelope.second.as_mut().map(|second| {
-            // P116 bounded context: scheduled zero-state restarts, then a crossfade.
-            let (age0, age1) = context_ages(envelope.hop, second.period);
-            if age0 == 0 {
-                envelope.state.fill(0.0);
-            }
-            if age1 == 0 {
-                second.state.fill(0.0);
-            }
-            model.step(
-                &envelope.features,
-                &mut second.state,
-                &mut envelope.scratch,
-                &mut second.prediction,
-            );
-            if envelope.hop < second.period / 2 {
-                (1.0, 0.0) // Both instances are identical before the first stagger.
-            } else {
-                let warmup = model.warmup_frames() as u64;
-                (
-                    context_weight(age0, second.period, warmup),
-                    context_weight(age1, second.period, warmup),
-                )
-            }
-        });
-        model.step(
+        envelope.current_hop = envelope.gru.step_into(
+            model.weights(),
             &envelope.features,
-            &mut envelope.state,
-            &mut envelope.scratch,
+            reference,
+            model.warmup_frames(),
             &mut envelope.prediction,
         );
-        match (weights, &envelope.second) {
-            (Some((w0, w1)), Some(second)) => {
-                for (value, other) in envelope.prediction.iter_mut().zip(&second.prediction) {
-                    *value = w0 * *value + w1 * other + reference;
-                }
-            }
-            _ => {
-                for value in &mut envelope.prediction {
-                    *value += reference;
-                }
-            }
-        }
-        envelope.current_hop = envelope.hop;
-        envelope.hop += 1;
         if envelope.current_hop < model.warmup_frames() as u64 {
             self.needs_enhancement = false;
         }
@@ -535,13 +507,8 @@ impl ChannelProcessor {
         }
         if let Some(envelope) = &mut self.envelope {
             envelope.fill.reset();
-            envelope.state.fill(0.0);
+            envelope.gru.reset();
             envelope.prediction.fill(0.0);
-            if let Some(second) = &mut envelope.second {
-                second.state.fill(0.0);
-                second.prediction.fill(0.0);
-            }
-            envelope.hop = 0;
             envelope.current_hop = 0;
         }
         self.input.reset_with_latency_padding();
@@ -560,18 +527,8 @@ struct EnvelopeChannel {
     fill: EnvelopeFill,
     features: Vec<f32>,
     prediction: Vec<f32>,
-    state: Vec<f32>,
-    scratch: EnvelopeScratch,
-    /// Second, staggered instance for bounded GRU context (P116); `None` streams.
-    second: Option<BoundedContext>,
-    hop: u64,
+    gru: BoundedGruState,
     current_hop: u64,
-}
-
-struct BoundedContext {
-    period: u64,
-    state: Vec<f32>,
-    prediction: Vec<f32>,
 }
 
 fn blend_texture(

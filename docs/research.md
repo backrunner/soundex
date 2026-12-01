@@ -9,8 +9,13 @@ cut treble width error by 0.53 dB overall and 1.52 dB on Vorbis q3, and
 retained-band LSD by 0.14 dB, while leaving clean input essentially unchanged
 (+0.001 dB LSD). It beats the calibrated rule on every ruler. Together with
 hole filling, retained-band LSD falls from 7.96 (envelope only) to 7.44 dB,
-below untreated and P74. A 27-trial blinded A/B/X pack (P123) tests
-audibility and closeness to the reference on physically selected passages.
+below untreated and P74. The learned stereo stage is ported to the native Rust
+stream (`soundex-dsp::stereo`, `.sxenv` `stereo_fill`,
+`data/preserved/p123-envelope-holes-stereo/p123-full-chain-s1.sxenv`), matching
+the Python proxy within 0.003 dB on checked 64-s cases at 0.316–0.334 ms/hop. A
+27-trial blinded A/B/X pack (P123) tests audibility and closeness to the
+reference on physically selected passages; fresh-panel confirmation and human
+answers remain pending.
 
 [P120-P122](studies/stereo-holes-p120-p122.md) target the listener's "space" and
 "detail".

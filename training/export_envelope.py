@@ -1,4 +1,4 @@
-"""Export a P108/P109 EnvelopePredictor endpoint to the experimental `.sxenv` format.
+"""Export a P108/P109 EnvelopePredictor (+ optional P121 StereoPredictor) to `.sxenv`.
 
 Layout (read by crates/soundex-core/src/envelope.rs): b"SXENV001", u32 LE header
 length, JSON header, then f32 LE tensors in PyTorch order. Experimental opt-in
@@ -39,19 +39,45 @@ def write(
     fill_gate_db=None,
     context_period_frames=None,
     hole_fill=None,
+    stereo_model=None,
+    stereo_fill=None,
 ):
-    """Write `model` to `path`; returns the header dict.
+    """Write `model` (and optional `stereo_model`) to `path`; returns the header dict.
 
     `context_period_frames` (P116) declares bounded GRU context: two staggered
     instances restarted every `period` hops (see `evaluation.envelope_fill`).
     `hole_fill` (P122) is a dict {"gate_db": [low, high], "hole_db": x, "seed": n}
     enabling retained-band hole filling (see `evaluation.hole_fill`).
+    `stereo_model` + `stereo_fill` (P121) appends the causal mid/side GRU weights
+    and declares {"warmup_frames", "context_period_frames", "gate_db"}.
     """
     if target not in ("deficit", "level"):
         raise ValueError("target must be deficit or level")
     if model.arm != "band":
         raise ValueError("only the half-ERB band arm has a native fill")
     parts = tensors(model)
+    stereo_header = None
+    if stereo_model is not None or stereo_fill is not None:
+        if stereo_model is None or stereo_fill is None:
+            raise ValueError("stereo_model and stereo_fill must be provided together")
+        stereo_warmup = int(stereo_fill.get("warmup_frames", 32))
+        stereo_gate = [float(v) for v in stereo_fill.get("gate_db", (0.0, 6.0))]
+        stereo_header = {
+            "input": int(stereo_model.inp[0].in_features),
+            "hidden": int(stereo_model.hidden),
+            "layers": int(stereo_model.layers),
+            "output": int(stereo_model.out.out_features),
+            "warmup_frames": stereo_warmup,
+            "gate_db": stereo_gate,
+        }
+        if stereo_fill.get("context_period_frames") is not None:
+            s_period = int(stereo_fill["context_period_frames"])
+            if s_period % 2 or s_period // 2 <= stereo_warmup:
+                raise ValueError("stereo context period must be even and above twice the warmup")
+            stereo_header["context_period_frames"] = s_period
+        stereo_parts = [(f"stereo.{n}", t) for n, t in tensors(stereo_model)]
+        parts.extend(stereo_parts)
+
     payload = b"".join(np.ascontiguousarray(t, "<f4").tobytes() for _, t in parts)
     header = {
         "format": "soundex-envelope",
@@ -85,6 +111,8 @@ def write(
             "hole_db": float(hole_fill["hole_db"]),
             "seed": int(hole_fill["seed"]),
         }
+    if stereo_header is not None:
+        header["stereo_fill"] = stereo_header
     blob = json.dumps(header, sort_keys=True).encode()
     Path(path).write_bytes(MAGIC + struct.pack("<I", len(blob)) + blob + payload)
     return header

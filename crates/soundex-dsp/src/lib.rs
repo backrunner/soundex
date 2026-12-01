@@ -18,5 +18,6 @@ pub mod gain_calibration;
 pub mod limiter;
 pub mod loudness;
 pub mod phase;
+pub mod stereo;
 pub mod stft;
 pub mod window;

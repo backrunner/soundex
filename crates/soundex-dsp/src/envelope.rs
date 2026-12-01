@@ -150,6 +150,34 @@ impl EnvelopeLayout {
         self.band_of_bin.len() + 2
     }
 
+    pub fn calibration(&self) -> f32 {
+        self.calibration
+    }
+
+    pub fn low_bins(&self) -> usize {
+        self.low_bins
+    }
+
+    pub fn rate_flag(&self) -> f32 {
+        self.rate_flag
+    }
+
+    pub fn bin_resolution(&self) -> f32 {
+        self.bin_resolution
+    }
+
+    pub fn band_of_bin(&self) -> &[i32] {
+        &self.band_of_bin
+    }
+
+    pub fn band_bins(&self) -> &[u32] {
+        &self.band_bins
+    }
+
+    pub fn band_last(&self) -> &[usize] {
+        &self.band_last
+    }
+
     /// Write current-frame features; returns the log10 loudness reference.
     pub fn features_into(&self, log_magnitude: &[f32], out: &mut [f32]) -> f32 {
         let bins = self.band_of_bin.len();

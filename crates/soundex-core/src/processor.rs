@@ -1,14 +1,19 @@
 //! Public streaming and offline audio enhancement processor.
 
 use ndarray::{s, Array4, ArrayView4};
-use soundex_dsp::limiter::Limiter;
+use soundex_dsp::{
+    bandwidth::{BandwidthDetector, BandwidthDetectorConfig},
+    limiter::Limiter,
+    stereo::StereoFill,
+    stft::{SpectralFrame, StftAnalyzer},
+};
 
 use crate::channel::ChannelProcessor;
 use crate::config::{EnhancementMode, SoundExConfig};
-use crate::envelope::EnvelopeModel;
+use crate::envelope::{BoundedGruState, EnvelopeModel, StereoModelConfig};
 use crate::error::{Result, SoundExError};
 use crate::inference::InferenceEngine;
-use crate::stream::{latency_hops, CausalHopIter};
+use crate::stream::{latency_hops, CausalHopIter, StreamBuffer};
 
 /// Information about the most recently processed frame.
 #[derive(Debug, Clone, Copy)]
@@ -167,6 +172,139 @@ fn load_models(
     })
 }
 
+struct StereoProcessorStage {
+    analyzer: StftAnalyzer,
+    detector: BandwidthDetector,
+    input: StreamBuffer,
+    mid_original: SpectralFrame,
+    fill: StereoFill,
+    mid_input: Vec<f32>,
+    features: Vec<f32>,
+    deficit: Vec<f32>,
+    gru: BoundedGruState,
+    detected_mid_bw_hz: f32,
+    needs_mid: bool,
+}
+
+impl StereoProcessorStage {
+    fn new(config: &SoundExConfig, stereo: &StereoModelConfig) -> Self {
+        let bins = config.fft_size / 2 + 1;
+        Self {
+            analyzer: StftAnalyzer::new(config.fft_size, config.hop_size),
+            detector: BandwidthDetector::new(BandwidthDetectorConfig {
+                threshold_db: config.bypass_threshold_db,
+                min_bandwidth_ratio: config.min_bandwidth_ratio,
+                ..Default::default()
+            }),
+            input: StreamBuffer::with_latency_padding(config.fft_size, config.hop_size),
+            mid_original: SpectralFrame::zeros(bins),
+            fill: StereoFill::new(config.fft_size, config.sample_rate),
+            mid_input: vec![0.0; config.hop_size],
+            features: vec![0.0; stereo.weights.input_len()],
+            deficit: vec![0.0; stereo.weights.output_len()],
+            gru: BoundedGruState::new(&stereo.weights, stereo.context_period_frames),
+            detected_mid_bw_hz: 0.0,
+            needs_mid: false,
+        }
+    }
+
+    fn analyze_and_step(
+        &mut self,
+        left_pcm: &[f32],
+        right_pcm: &[f32],
+        orig_left: &SpectralFrame,
+        orig_right: &SpectralFrame,
+        config: &SoundExConfig,
+        stereo: &StereoModelConfig,
+    ) -> Result<()> {
+        for (dst, (&l, &r)) in self
+            .mid_input
+            .iter_mut()
+            .zip(left_pcm.iter().zip(right_pcm))
+        {
+            *dst = 0.5 * (l + r);
+        }
+        self.input.push(&self.mid_input)?;
+        if !self.input.is_frame_ready() {
+            return Err(SoundExError::InvalidInput(
+                "internal mid stream did not receive a complete hop".into(),
+            ));
+        }
+        let frame = self.input.current_frame();
+        self.analyzer.analyze_into(frame, &mut self.mid_original);
+        self.detected_mid_bw_hz = self
+            .detector
+            .detect(&self.mid_original.log_magnitude, config.sample_rate);
+        if frame.iter().all(|s| s.abs() <= 1e-10) {
+            self.detector.reset();
+            self.needs_mid = false;
+        } else {
+            self.needs_mid = self
+                .detector
+                .needs_enhancement(self.detected_mid_bw_hz, config.sample_rate as f32 / 2.0);
+        }
+        self.input.advance();
+        let reference =
+            self.fill
+                .layout()
+                .ms_features_into(orig_left, orig_right, &mut self.features);
+        let hop = self.gru.step_into(
+            &stereo.weights,
+            &self.features,
+            reference,
+            stereo.warmup_frames,
+            &mut self.deficit,
+        );
+        if hop < stereo.warmup_frames as u64 {
+            self.needs_mid = false;
+        }
+        Ok(())
+    }
+
+    fn apply(
+        &mut self,
+        orig_left: &SpectralFrame,
+        orig_right: &SpectralFrame,
+        synth_left: &mut SpectralFrame,
+        synth_right: &mut SpectralFrame,
+        stereo: &StereoModelConfig,
+    ) -> bool {
+        self.fill.apply(
+            orig_left,
+            orig_right,
+            synth_left,
+            synth_right,
+            &self.deficit,
+            self.detected_mid_bw_hz,
+            self.needs_mid,
+            stereo.warmup_frames,
+            stereo.gate_db,
+        )
+    }
+
+    fn reset(&mut self) {
+        self.detector.reset();
+        self.input.reset_with_latency_padding();
+        self.fill.reset();
+        self.gru.reset();
+        self.deficit.fill(0.0);
+        self.detected_mid_bw_hz = 0.0;
+        self.needs_mid = false;
+    }
+}
+
+fn build_stereo_stage(
+    config: &SoundExConfig,
+    envelope: Option<&EnvelopeModel>,
+) -> Option<StereoProcessorStage> {
+    if config.channels != 2 {
+        return None;
+    }
+    envelope
+        .and_then(EnvelopeModel::stereo)
+        .map(|stereo| StereoProcessorStage::new(config, stereo))
+}
+
 fn build_channels(
     config: &SoundExConfig,
     context_frames: usize,
@@ -188,6 +326,7 @@ pub struct SoundExProcessor {
     config: SoundExConfig,
     engine: Option<InferenceEngine>,
     envelope_model: Option<EnvelopeModel>,
+    stereo_stage: Option<StereoProcessorStage>,
     channels: Vec<ChannelProcessor>,
     gate: GateMixer,
     dry_limiter: Limiter,
@@ -216,6 +355,7 @@ impl SoundExProcessor {
         let (engine, envelope_model) = load_models(&config.model_path, &config)?;
         let context_frames = engine.as_ref().map_or(1, InferenceEngine::context_frames);
         let channels = build_channels(&config, context_frames, envelope_model.as_ref());
+        let stereo_stage = build_stereo_stage(&config, envelope_model.as_ref());
         let latency = config.fft_size - config.hop_size;
         let interleaved_latency = latency * config.channels as usize;
         let channel_count = config.channels as usize;
@@ -228,6 +368,7 @@ impl SoundExProcessor {
             config,
             engine,
             envelope_model,
+            stereo_stage,
             channels,
             gate,
             dry_limiter,
@@ -505,6 +646,7 @@ impl SoundExProcessor {
         let (engine, envelope_model) = load_models(&path, &self.config)?;
         let context_frames = engine.as_ref().map_or(1, InferenceEngine::context_frames);
         self.channels = build_channels(&self.config, context_frames, envelope_model.as_ref());
+        self.stereo_stage = build_stereo_stage(&self.config, envelope_model.as_ref());
         self.envelope_model = envelope_model;
         self.inference_input = Array4::zeros((
             self.channel_count(),
@@ -526,6 +668,9 @@ impl SoundExProcessor {
         }
         for channel in &mut self.channels {
             channel.reset();
+        }
+        if let Some(stereo) = &mut self.stereo_stage {
+            stereo.reset();
         }
         self.gate.reset();
         self.last_info = ProcessInfo::default();
@@ -634,6 +779,19 @@ impl SoundExProcessor {
                 self.channels[channel_index].envelope_step(model);
             }
         }
+        if let (Some(stereo_stage), Some(stereo_cfg)) = (
+            &mut self.stereo_stage,
+            self.envelope_model.as_ref().and_then(EnvelopeModel::stereo),
+        ) {
+            stereo_stage.analyze_and_step(
+                &self.channel_inputs[0],
+                &self.channel_inputs[1],
+                self.channels[0].observed_spectrum(),
+                self.channels[1].observed_spectrum(),
+                &self.config,
+                stereo_cfg,
+            )?;
+        }
 
         self.active_channels.clear();
         for (channel_index, channel) in self.channels.iter().enumerate() {
@@ -669,10 +827,32 @@ impl SoundExProcessor {
                 .iter()
                 .position(|&active_channel| active_channel == channel_index)
                 .map(|batch_index| self.inference_output.slice(s![batch_index, .., .., ..]));
-            self.channel_infos[channel_index] =
-                self.channels[channel_index].finish_hop(prediction, &self.config)?;
+            self.channels[channel_index].prepare_synthesis_hop(prediction, &self.config)?;
         }
-        let info = aggregate_info(&self.channel_infos);
+        let stereo_applied = if let (Some(stereo_stage), Some(stereo_cfg)) = (
+            &mut self.stereo_stage,
+            self.envelope_model.as_ref().and_then(EnvelopeModel::stereo),
+        ) {
+            let (left_slice, right_slice) = self.channels.split_at_mut(1);
+            let orig_l = left_slice[0].observed_spectrum().clone();
+            let orig_r = right_slice[0].observed_spectrum().clone();
+            stereo_stage.apply(
+                &orig_l,
+                &orig_r,
+                left_slice[0].synthesis_frame_mut(),
+                right_slice[0].synthesis_frame_mut(),
+                stereo_cfg,
+            )
+        } else {
+            false
+        };
+        for channel_index in 0..channel_count {
+            self.channel_infos[channel_index] = self.channels[channel_index].synthesize_hop();
+        }
+        let mut info = aggregate_info(&self.channel_infos);
+        if stereo_applied {
+            info.bypassed = false;
+        }
         for channel_index in 0..channel_count {
             for sample in 0..self.config.hop_size {
                 let output_index = sample * channel_count + channel_index;

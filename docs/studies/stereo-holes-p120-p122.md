@@ -122,8 +122,23 @@ to envelope + holes + learned stereo:
 | Width error | 3.55 | 2.94 | |
 | Width error, Vorbis q3 | 5.43 | 3.83 | |
 
-Clean input stays at 0.50 dB retained LSD. The stereo stage is Python-only so
-far; it still needs a native port and a fresh-panel confirmation.
+Clean input stays at 0.50 dB retained LSD. Fresh-panel confirmation remains
+pending.
+
+**Native port.** The optional `.sxenv` header `stereo_fill` and appended
+`StereoGatedCausalGru` weight payload embed the P121 learned side predictor in the
+Rust stream (`soundex-dsp::stereo::{DELAY_HOPS, StereoLayout, StereoFill}` and
+`soundex-core::processor::StereoProcessorStage`), exported to
+`data/preserved/p123-envelope-holes-stereo/p123-full-chain-s1.sxenv` (455,106
+parameters: 219,297 envelope + 235,809 stereo). The 9-hop delayed-mid ring
+buffer advances on every hop per stereo channel pair and applies `[0, 6]` dB
+gated side energy to bands wholly below `cut` (`gain <= 1.0`). Across four
+64-s exposed `p115-00` cases (Vorbis q3, MP3 64, AAC 96, clean identity),
+release `soundex-stream-eval` matches the Python proxy within 0.002 dB on
+treble width error, 0.0001 on coherence error, 0.003 dB on missing-band ERB
+RMS, and 0.002 dB on retained LSD, at 0.316–0.334 ms/hop compute (2.667 ms hop
+period at 48 kHz / hop 128). Native unit tests and proxy parity tests run in
+`soundex-dsp`, `soundex-core`, and `training/tests/test_stereo_native_parity.py`.
 
 ## (b) Retained-band hole filling (P122)
 
