@@ -81,7 +81,49 @@ statistic separates codec coupling from naturally narrow treble:
   segments of 256 frames), with the P113 recipe at 65,536 updates and seeds 1
   and 2.
 
-Results follow when training ends.
+**Learning rule: met.** Side-deficit validation error fell from 54.3/52.8 to
+10.88/10.84 dB on degraded input, and from 69.0/67.6 to 2.91/2.88 dB on
+lossless input (235,809 parameters, 2.4 h per seed).
+
+**Deployment (proxy).** `stereo_fill.predict_side_deficit` and
+`restore_learned` run as follows:
+- the side deficit is predicted from the codec input's mid/side spectra with
+  bounded context 256/32;
+- the target is input side plus the predicted deficit; what the envelope- and
+  hole-filled spectra still lack is restored in bands wholly below the mid
+  detector's cutoff, after warmup;
+- the envelope soft gate [0, 6] dB and the P120 delayed-mid synthesis are
+  reused.
+
+Development results, minus envelope + holes, on the same exposed renders
+(`scripts/diagnose_stereo_learned_p121.py`). Seed 1; seed 2 agrees within
+0.04 throughout.
+
+| Set | Width error | Coherence error | Retained LSD | Missing ERB RMS |
+| --- | --- | --- | --- | --- |
+| All paired | **-0.53 [-0.76, -0.33]** | -0.009 [-0.014, -0.005] | -0.14 [-0.19, -0.10] | -0.05 |
+| Vorbis q3 | **-1.52 [-2.18, -0.94]** | -0.025 | -0.19 | -0.02 |
+| MP3 64 | -0.12 [-0.19, -0.06] | -0.003 | -0.17 | -0.09 |
+| AAC 96 | +0.04 [+0.02, +0.06] | +0.001 | -0.05 | -0.03 |
+| Clean input | +0.07 [0.00, +0.20] | 0.000 | +0.001 | - |
+| (Calibrated rule, all / clean) | -0.17 / +0.36 | 0.000 / +0.004 | -0.04 / +0.075 | -0.04 |
+
+The learned stage beats the rule on every ruler and leaves AAC and lossless
+input essentially alone.
+
+Cumulative development effect, from P119's confirmed envelope-only candidate
+to envelope + holes + learned stereo:
+
+| Ruler | Envelope only | Full chain | Reference points |
+| --- | ---: | ---: | --- |
+| Retained-band LSD | 7.96 | 7.44 | untreated and P74: 7.69 |
+| Missing ERB RMS | 10.35 | 9.69 | |
+| Holes | 13.3% | 11.2% | |
+| Width error | 3.55 | 2.94 | |
+| Width error, Vorbis q3 | 5.43 | 3.83 | |
+
+Clean input stays at 0.50 dB retained LSD. The stereo stage is Python-only so
+far; it still needs a native port and a fresh-panel confirmation.
 
 ## (b) Retained-band hole filling (P122)
 
@@ -124,6 +166,36 @@ threshold occasionally take a different branch and shift the shared noise
 sequence. Native tests cover the generator, gating, untouched intact bins,
 reset determinism and header validation.
 
+## (c) Listening: P123 blinded A/B/X pack
+
+`training/scripts/build_abx_p123.py` (commit `e9a8880`) wrote
+`data/runs/abx-p123-20261201/listening/` (local, 27 trials). Selection
+criteria were fixed before any stimulus and computed on the P118 window
+(seconds-20 to seconds-10) of the exposed excerpts:
+
+| Category | Criterion | Eligible |
+| --- | --- | ---: |
+| Treble stereo collapse | Vorbis q3 / MP3 64 with untreated 8-14 kHz side/mid at least 6 dB below the reference, reference side at least -60 dBFS | 20 |
+| Retained-band holes | MP3 64 with hole fraction at least 0.15 | 36 |
+| High-band loss | at least 10 dB deficit above 11 kHz, reference band at least -45 dB of program | 29 |
+
+Three passages were chosen per category in seeded order, with distinct works.
+For each passage:
+- **ABX:** reference against untreated (is the damage audible?);
+- **forced choice:** which is closer to the reference, the new chain against
+  untreated, and the new chain against envelope only.
+
+The new chain is envelope + holes + learned stereo, seed 1.
+
+Checks:
+- Every stimulus correlates at least 0.990 with its reference below 3 kHz.
+- In each passage the new chain moves toward the reference on the targeted
+  property, for example Vorbis treble side/mid -13.2 to -9.7 dB against the
+  reference's -3.9.
+- The page script parses.
+
+Answers are pending.
+
 ## Evidence
 
 - `data/runs/stereo-fill-dev-p120-20261201{,-v2}/`
@@ -132,3 +204,5 @@ reset determinism and header validation.
 - `data/runs/stereo-ms-p121-20261201/`
 - `data/runs/hole-fill-dev-p122-20261201/`
 - `data/runs/hole-native-check-p122-20261201/`
+- `data/runs/stereo-learned-dev-p121-20261201/`
+- `data/runs/abx-p123-20261201/`

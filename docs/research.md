@@ -1,5 +1,13 @@
 # Research status and experiment history
 
+P121's learned side predictor met its learning rule. On exposed panels it
+cut treble width error by 0.53 dB overall and 1.52 dB on Vorbis q3, and
+retained-band LSD by 0.14 dB, while leaving clean input essentially unchanged
+(+0.001 dB LSD). It beats the calibrated rule on every ruler. Together with
+hole filling, retained-band LSD falls from 7.96 (envelope only) to 7.44 dB,
+below untreated and P74. A 27-trial blinded A/B/X pack (P123) tests
+audibility and closeness to the reference on physically selected passages.
+
 [P120-P122](stereo-holes-p120-p122.md) target the listener's "space" and
 "detail".
 
