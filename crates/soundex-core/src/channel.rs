@@ -147,6 +147,7 @@ impl ChannelProcessor {
             .assign(&self.history);
     }
 
+    #[cfg(any(feature = "ort-backend", test))]
     pub(crate) fn finish_hop(
         &mut self,
         prediction: Option<ArrayView3<'_, f32>>,

@@ -113,6 +113,29 @@ Official releases require reviewed source grants and initialization under
 [TRAINING_DATA.md](../legal/TRAINING_DATA.md). Source approval, restoration quality,
 listening and real-time runtime/continuity evidence are all required before release.
 
+## Local preserved checkpoint vault
+
+Milestone research checkpoints across `P74` and `P107`–`P123` (`.pth`, diagnostic `.onnx`, and native `.sxenv` binaries) are preserved locally inside the gitignored `data/preserved/` vault alongside global SHA-256 ledgers in `data/archive/CHECKPOINT_MANIFEST.jsonl` and `data/archive/CHECKPOINT_SUMMARY.json`. Source checkpoints inside `data/runs/` and `data/archive/` remain intact.
+
+| Vault folder | Study milestone | Contents |
+| --- | --- | --- |
+| `p074-phase-temporal-parents` | P74 parents | 4 parent `.pth` + 4 `diagnostic.onnx` (`20261012`/`20261013` × `magnitude`/`phase`) |
+| `p107-best-p74-20261013-magnitude` | P107 baseline | Selected P74 `.pth`, `.onnx`, export report & `soundex-context-replay` |
+| `p108-envelope-predictor` | P108 envelope | Half-ERB `band-{1,2}.pth` vs `bin-{1,2}.pth` |
+| `p109-envelope-deficit-id25` | P109/P110/P111 | Deficit `.pth` & `.sxenv` (gated and ungated, seeds 1 and 2) |
+| `p113-envelope-scale` | P113 scaled | Scaled multi-genre `.pth` & gated `.sxenv` (seeds 1 and 2) |
+| `p116-bounded-context` | P116 drift fix | Staggered `bounded256` P113 `.sxenv` exports (seeds 1 and 2) |
+| `p115-p119-confirmed-envelope` | P115 / P119 | Arms `A`/`B` `.pth` and all 8 `bounded`/`stream` `.sxenv` artifacts |
+| `p117-carried-vs-restart` | P117 control | `carried` vs `restart` `.pth` & 8 comparative `.sxenv` exports |
+| `p121-stereo-ms-predictor` | P121 stereo | Causal mid/side treble width predictor `p121-stereo-{1,2}.pth` |
+| `p123-envelope-holes-stereo` | P122 / P123 | Bounded `p115-A`, P122 hole-fill `.sxenv`, and P123 full-chain `.sxenv` (seeds 1 and 2) |
+
+Rebuild or audit all local SHA-256 receipts (`PRESERVED.json`, `CHECKPOINT_INDEX.json`, `CHECKPOINT_MANIFEST.jsonl`):
+
+```bash
+training/.venv/bin/python training/scripts/archive_checkpoints.py --verify
+```
+
 Copy [MODEL_CARD.template.md](MODEL_CARD.template.md) next to a release artifact,
 record its hashes and credits, and run the complete release checker described in
 the checklist. Training audio and optimizer checkpoints stay outside Git.

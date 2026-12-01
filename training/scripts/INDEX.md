@@ -22,6 +22,7 @@ imports and contract tests depend on them directly.
 - `diagnose_hole_fill_p122.py` — P122 retained-band hole filling evaluation and native check
 - `build_abx_p123.py` — P123 27-trial blinded ABX + closer-to-reference listening pack builder
 - `score_abx_p123.py` — Offline binomial scorer for exported `soundex-p123-abx-v1` responses against an answer key
+- `archive_checkpoints.py` — Non-destructive checkpoint vault archiver (`data/preserved/*`) and global SHA-256 ledger verifier
 
 ## 2. Core training, export & CI checks
 
