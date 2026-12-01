@@ -48,3 +48,9 @@ Thumbs.db
 
 # Benchmark results (regenerated)
 criterion/
+
+# Web workbench & docs build artifacts
+/web/node_modules/
+/web/.svelte-kit/
+/web/build/
+/web/.wrangler/
