@@ -19,29 +19,29 @@ The original strict 1,000-work plan remains available for later expansion.
 At the completed-run observation on 2026-10-10, all preparation/file audits had passed:
 86,086 music pairs plus 20,056 speech pairs. Fresh MPS training had completed
 all 200 epochs at 01:00 Singapore time and saved checked weights. See
-[current training](../../docs/native-training-20261009.md) for split counts,
-sampling and checkpoint evidence. The [first deployment diagnostic](../../docs/native-validation-20261010.md)
+[current training](../../docs/studies/native-training-20261009.md) for split counts,
+sampling and checkpoint evidence. The [first deployment diagnostic](../../docs/studies/native-validation-20261010.md)
 is separate from release qualification. Local run progress is authoritative.
 
 See [the source and coverage review](../../docs/dataset-curation.md) for publisher
 links, selected grants, credits and limitations. The separate
-[creator-original WAV expansion](../../docs/source-expansion-20261008.md) documents
+[creator-original WAV expansion](../../docs/studies/source-expansion-20261008.md) documents
 21 original downloads, including exact source pages and original-file links;
 20 distinct music works count after measured float-master gain repairs. Its
 short country cue is retained separately. The
-[Japanese source expansion](../../docs/japanese-sources-20261009.md) documents
+[Japanese source expansion](../../docs/studies/japanese-sources-20261009.md) documents
 another 42 native WAV/FLAC masters: nine standalone compositions count, while
 33 loop/cue/variant files remain supplements. Three new works have first-party
 Japanese creator repertoire evidence; six JRPG themes retain unknown region.
-The [additional Japanese acquisition](../../docs/japanese-additional-sources-20261009.md)
+The [additional Japanese acquisition](../../docs/studies/japanese-additional-sources-20261009.md)
 adds 46 original FLAC masters from three creators, representing 44 distinct works.
 Two DC-offset repairs retain their originals and edit receipts. Source-specific
 CC BY 4.0 reviews do not approve an eventual checkpoint automatically. Slakh has
 since been removed from the upcoming run; its historical experiments remain separate.
 
-The [Slakh replacement acquisition](../../docs/slakh-replacement-sources-20261009.md)
+The [Slakh replacement acquisition](../../docs/studies/slakh-replacement-sources-20261009.md)
 retains 83 original FLAC recordings and adds 55 reviewed works from four creators.
-The [free pilot completion batch](../../docs/pilot-300-sources-20261009.md) adds
+The [free pilot completion batch](../../docs/studies/pilot-300-sources-20261009.md) adds
 another 23 works / 79.84 minutes from two creators, without email or subscription.
 Selected music now totals 1212.39 minutes; with VCTK speech, 1236.24 source
 minutes are available across future train/validation/test splits. Slakh is excluded.

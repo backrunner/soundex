@@ -1,6 +1,6 @@
 # Deployment evaluation protocol
 
-The separate [P55 long-form research review](../../docs/longform-review-p55.md)
+The separate [P55 long-form research review](../../docs/studies/longform-review-p55.md)
 uses source-balanced diagnostics and prepares blinded materials. It is not the
 release protocol below. Install its optional dependencies (also used by the full
 test suite) with `python -m pip install -r requirements-evaluation.txt -c constraints-cpu-py312.txt`

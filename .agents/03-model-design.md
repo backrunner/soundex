@@ -32,8 +32,8 @@ relative weak-band errors, and retain all counterexamples.
 
 ## Evidence-driven changes
 
-Read [architecture research](../docs/architecture-research-20261011.md),
-[model/DSP boundaries](../docs/dsp-model-boundary-review.md) and the
+Read [architecture research](../docs/studies/architecture-research-20261011.md),
+[model/DSP boundaries](../docs/studies/dsp-model-boundary-review.md) and the
 [failure registry](../docs/failed-experiments.md). Papers and official implementations
 inform methods; ideal-low-pass upsampling or speech results do not establish music
 codec restoration within a causal CPU budget. Referencing a method does not imply
@@ -43,7 +43,7 @@ P20/P31 alternative heads and phase coordinates did not qualify. P38 fixed detec
 conditions regressed music. P39 finds opposed parameter gradients concentrated in
 the shared encoder, despite aligned high-band output-coordinate gradients. This
 supports further mechanism diagnosis, not deleting phase supervision or scaling an
-unchanged rejected route. See [P39](../docs/objective-conflict-audit.md).
+unchanged rejected route. See [P39](../docs/studies/objective-conflict-audit.md).
 
 ## Training, export and acceptance
 

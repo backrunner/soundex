@@ -344,10 +344,15 @@ impl ChannelProcessor {
         }
         self.enhance(Some(prediction), config)?;
         for bin in 0..self.synthesis.phase.len() {
-            if mode != FusionAblation::MagnitudeOnly {
+            if mode.uses_model_magnitude(
+                bin,
+                config.sample_rate,
+                config.fft_size,
+                self.crossover_weights[bin],
+            ) {
                 self.synthesis.log_magnitude[bin] = prediction[[0, 0, bin]].clamp(-200.0, 100.0);
             }
-            if mode != FusionAblation::PhaseOnly {
+            if !mode.retains_phase_fusion() {
                 self.synthesis.phase[bin] = prediction[[1, 0, bin]];
             }
         }
@@ -355,6 +360,32 @@ impl ChannelProcessor {
             .synthesize_into(&self.synthesis, &mut self.wet);
         self.limiter.process_buffer(&mut self.wet);
         Ok(self.info())
+    }
+
+    /// Frozen neural/model-phase diagnostic, evaluated before the magnitude choice.
+    #[cfg(feature = "ort-backend")]
+    pub(crate) fn prior_synthesis<'a>(
+        &'a self,
+        config: &SoundExConfig,
+        proposed_phase: &[f32],
+        weights: &mut [f32],
+        phase: &mut [f32],
+    ) -> Result<&'a [f32]> {
+        if config.phase_policy != PhasePolicy::Model || config.high_band_gain != HighBandGain::Model
+        {
+            return Err(SoundExError::InvalidInput(
+                "prior synthesis requires model gain and phase".into(),
+            ));
+        }
+        self.crossover.compute_weights_into(
+            self.detected_bandwidth_hz,
+            config.sample_rate as f32 / config.fft_size as f32,
+            weights,
+        );
+        self.phase_smoother
+            .smooth_into(&self.original.phase, proposed_phase, weights, phase)
+            .map_err(|e| SoundExError::Dsp(e.to_string()))?;
+        Ok(self.synthesizer.pending_hop())
     }
 
     /// Offline diagnostic access to the exact observed frame, not a second detector.

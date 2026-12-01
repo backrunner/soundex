@@ -112,6 +112,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .parse()?;
     let mut stream =
         ContextHeadStream::with_ablation(Path::new(&args[1]), config, fusion, condition)?;
+    if let Some(path) = std::env::var_os("SOUNDEX_DIAGNOSTIC_PAIR_PLAN") {
+        if repeats != 1 || paced {
+            return Err("pair plans require one unpaced offline replay".into());
+        }
+        stream.load_pair_probe(Path::new(&path), input.frames / 128)?;
+    }
     let load_ms = load.elapsed().as_secs_f64() * 1000.0;
     let width = input.channels as usize * 128;
     let mut output = vec![0.0; input.samples.len()];
@@ -177,7 +183,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let wall_seconds = started.elapsed().as_secs_f64();
     drop(scheduling);
-    let report = serde_json::json!({
+    let mut report = serde_json::json!({
         "schema_version": 2, "scope": "experimental Rust frontend + CPU ORT + production DSP by default, with explicit optional diagnostic ablations; optional paced scheduling diagnostic; no realtime callback/transport/device qualification",
         "fusion_ablation": fusion.as_str(), "condition_ablation": condition.as_str(),
         "sample_rate": input.sample_rate, "channels": input.channels,
@@ -200,6 +206,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "active_hops": active_hops, "inference_hops": times.len(),
         "output_peak": output.iter().fold(0.0_f32, |a,x| a.max(x.abs()))
     });
+    if let Some(rows) = stream.pair_observations() {
+        report["pre_edit_pairs"] = serde_json::to_value(rows)?;
+    }
     std::fs::write(&args[4], serde_json::to_vec(&report)?)?;
     audio_io::write_audio(
         Path::new(&args[3]),

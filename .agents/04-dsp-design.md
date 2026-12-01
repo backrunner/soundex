@@ -43,11 +43,11 @@ See [real-time requirements](../docs/realtime-standard.md).
 
 ## Current findings
 
-[P37](../docs/fusion-boundary-audit.md) isolates magnitude remixing, phase fusion and
+[P37](../docs/studies/fusion-boundary-audit.md) isolates magnitude remixing, phase fusion and
 gating. Removing magnitude remixing slightly improves spectral means, but identity
-and local-band regressions remain; production defaults are unchanged. [P38](../docs/detector-condition-study.md)
+and local-band regressions remain; production defaults are unchanged. [P38](../docs/studies/detector-condition-study.md)
 shows that fixed-condition retraining does not reproduce the frozen-inference gain.
-[P39 timing](../docs/interleaved-timing-audit.md) retains long-tail deadline failures.
+[P39 timing](../docs/studies/interleaved-timing-audit.md) retains long-tail deadline failures.
 No small p99 value or synthetic stereo probe certifies glitch-free devices.
 
 Do not duplicate hard-coded DSP equations or thresholds here: use implementation,

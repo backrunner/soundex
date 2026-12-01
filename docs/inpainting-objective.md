@@ -72,7 +72,7 @@ cargo run --locked --release -p soundex-cli -- input.mp3 \
   --model /path/to/candidate.onnx --enhancement-mode hybrid --output target/hybrid.wav --bits 24
 ```
 
-Experimental results and default solution decisions are documented in [this optimization record](optimization-followup-20261010.md).
+Experimental results and default solution decisions are documented in [this optimization record](studies/optimization-followup-20261010.md).
 
 A clear selection of validation rows is used to reproduce the three-path comparison:
 
@@ -123,13 +123,13 @@ PYTHONPATH=training python training/train.py --config /path/to/resolved-interact
   --initialize-generator-from /path/to/parent.pth --initialize-zero-interactions
 ```
 
-Only the parent generator is migrated; new projections must be initialized to zero, and the optimizer/discriminator must be reinitialized. Structural or objective changes cannot resume with the old optimizer. Results are documented in [next optimization record](optimization-20261011.md).
+Only the parent generator is migrated; new projections must be initialized to zero, and the optimizer/discriminator must be reinitialized. Structural or objective changes cannot resume with the old optimizer. Results are documented in [next optimization record](studies/optimization-20261011.md).
 
 ## High-Frequency Level Deployment Comparison
 
 `HighBandGain::MatchEdge` retains the default cutoff edge matching (target high-frequency to edge RMS ratio of -6 dB). Experimental `HighBandGain::Model` directly retains the model-predicted level, still undergoing band, phase, limiting, and wet/dry transitions. The Spectral mode does not use neural candidate level matching. This is a deliberate control option and has not yet been proven to recover more closely to lossless, so it does not replace the default.
 
-CLI uses `--high-band-gain model`, Rust bridge uses `high_band_gain="model"`, and reporting is tied to the selected strategy. Legacy reports can only be read under the existing `match-edge` default. Level control results and limitations are detailed in [next optimization record](optimization-20261011.md).
+CLI uses `--high-band-gain model`, Rust bridge uses `high_band_gain="model"`, and reporting is tied to the selected strategy. Legacy reports can only be read under the existing `match-edge` default. Level control results and limitations are detailed in [next optimization record](studies/optimization-20261011.md).
 
 ## Objective v5: Reconstructed Energy and Phase Change
 
@@ -162,7 +162,7 @@ PYTHONPATH=training python training/train.py --config /path/to/resolved-circular
 ```
 
 `--initialize-phase-features` allows only the first layer to expand from 1 to 3 channels; all other configurations and parameter shapes must be compatible. New channels must be initialized to zero, and the optimizer must be reinitialized. This switch cannot be used in conjunction with interaction structure migration.
-Experimental decisions and results are documented in [goal refinement and improvement record](goal-refinement-20261011.md).
+Experimental decisions and results are documented in [goal refinement and improvement record](studies/goal-refinement-20261011.md).
 
 ## V6 Deployment-Aware Continuation (Experimental)
 

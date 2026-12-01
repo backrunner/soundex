@@ -32,7 +32,7 @@ The output-delay policy remains separate from computation. On 2026-10-15 the
 user confirmed a <5 ms model-plus-DSP computation budget (excluding fixed
 buffering), with no experiment size cap. That ceiling alone cannot ensure
 continuous processing: sustained work must fit the 2.667/2.902 ms arrival period.
-The [P22 capacity screen](latency-capacity-study.md) reserves additional DSP and
+The [P22 capacity screen](studies/latency-capacity-study.md) reserves additional DSP and
 scheduling headroom, and does not certify the complete integrated worker.
 
 Host buffering is not always selectable at exactly 128 frames. Query supported
@@ -117,7 +117,7 @@ uses this readiness channel. Initialization failure preserves dry fallback; a
 readiness timeout returns an initialization error. `SoundExConfig::realtime_warmup`
 can explicitly disable this preparation for diagnosis. `startup_warmup_runs` and
 `startup_warmup_ns` are separate from stream hop counts and timing histograms.
-See [the prepared-startup comparison](optimization-20261011.md).
+See [the prepared-startup comparison](studies/optimization-20261011.md).
 
 `macos_realtime_request_accepted` records acceptance at startup, not a live policy
 query: macOS may subsequently demote an over-budget worker. The native audio
@@ -131,7 +131,7 @@ then polls in 50-microsecond intervals. Under normal scheduling it spins only
 from 150 microseconds before to 50 microseconds after the predicted arrival.
 Accepted real-time scheduling disables idle spinning so the computation quota
 is spent on inference. The earlier coarse wakeup was selected by the
-[2026-10-10 diagnostic](loss-audit-20261010.md); it reduces stereo misses on the
+[2026-10-10 diagnostic](studies/loss-audit-20261010.md); it reduces stereo misses on the
 reference host but does not establish all-case/device qualification.
 Outside that window it sleeps; after a full idle period it backs off to 1 ms.
 The audio callback sends no OS wake signals and takes no locks. Predictions
@@ -146,7 +146,7 @@ a gap/reset/reload clears it. Enhancement stays dry for the first eight observed
 hops and then enters the existing fade. This history warmup is separate from ORT
 prewarming and worker presentation misses: it delays the availability of enhancement,
 not the aligned output clock or the fixed 256-frame adapter delay. See the
-[causal context experiment](causal-context-20261011.md).
+[causal context experiment](studies/causal-context-20261011.md).
 
 Worker diagnostics record processed/dropped hops, maximum submission queue wait,
 maximum processing wall time, and processing calls exceeding a hop period.
@@ -177,9 +177,9 @@ music views, with alternating QoS/time-constraint request order. Each of the
 separately; availability must also pass over the entire normal sequence with
 only two startup padding hops excluded. This is a short host simulation, not
 30-minute device qualification, per-thread CPU attribution or listening evidence.
-See [P77](phase-step-p77.md) for retained results and limitations.
+See [P77](studies/phase-step-p77.md) for retained results and limitations.
 
-An explicit `TRACE` argument enables the [P78 event audit](adam-worker-attribution-p78.md).
+An explicit `TRACE` argument enables the [P78 event audit](studies/adam-worker-attribution-p78.md).
 It allocates a bounded set of per-sequence atomic slots before playback, never
 grows them in the callback, and serializes after worker join. Trace overflow is
 reported and invalidates event completeness. Publication timestamps follow queue
@@ -187,7 +187,7 @@ operations; overlapping consumer windows are not assigned a fictitious exact
 cause. This instrumentation changes the measured workload and does not qualify
 the uninstrumented binary or replace earlier failures.
 
-`TRACE-LATE` enables the separate [P79 controlled fault replay](parameter-outputs-p79.md):
+`TRACE-LATE` enables the separate [P79 controlled fault replay](studies/parameter-outputs-p79.md):
 callbacks 256/640 are delayed by two/four periods without changing later nominal
 arrivals. Require at least 1,100 hops, retain every missed presentation/reset, and
 compare stable history-warmup dry output with input delayed by 256 frames through
@@ -205,6 +205,6 @@ It adds no lookahead or buffers. Its callback protects dry once, accepts the
 worker's already-protected wet output, and retains the final clamp during
 recovery, avoiding a second soft compression. Legacy remains the default.
 This does not guarantee intersample true-peak bounds or unchanged stereo level
-ratios above the knee. See [the matched limiter study](limiter-study-20261012.md)
+ratios above the knee. See [the matched limiter study](studies/limiter-study-20261012.md)
 for audio, callback, and resource evidence; ordinary model/real-device gates
 still apply independently.

@@ -1,6 +1,6 @@
 # Restoration evaluation protocol v2
 
-Revised on 2026-11-16 after [P81's metric audit](evaluation-audit-p81.md).
+Revised on 2026-11-16 after [P81's metric audit](studies/evaluation-audit-p81.md).
 The P71 measurement definitions and P72 rules frozen on 2026-11-04 remain
 reproducible in `training/evaluation/restoration_panel.py`, version
 `soundex-restoration-panel-v1`. The additive implementation is
@@ -146,7 +146,7 @@ Before candidate scoring, check reference stationarity, silence/weak material,
 gain-only changes, changed frequency with matched energy, shifted transients,
 stereo polarity, correct/half-correct/muted high bands and energy-matched phase
 scrambling. Retain conflicting behavior rather than adjusting weights until every
-negative receives the desired rank. [P71](evaluation-capacity-p71.md) records
+negative receives the desired rank. [P71](studies/evaluation-capacity-p71.md) records
 the first complete calibration and its limitations.
 
 Perceptual metric performance depends on application domain, as examined in the

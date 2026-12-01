@@ -5,7 +5,7 @@ Use Python 3.12 and FFmpeg with the encoders required by your recipe. Install
 PyTorch for your hardware first; see [environment setup](scripts/environment.md)
 for CPU, Apple MPS and CUDA constraints. Do not install a CUDA wheel on macOS.
 
-Current work: [P54 common comparison and spectral training](../docs/spectral-training-p54.md).
+Current work: [P54 common comparison and spectral training](../docs/studies/spectral-training-p54.md).
 The historical baseline and current small models now share the same raw/native
 comparison. Current models improve speech spectra, music temporal detail and
 clean-input fidelity, but music log-shape still trails historical weights.
@@ -25,7 +25,7 @@ restart rejected runs. Different historical totals are not comparable losses.
 
 The source library has
 300 reviewed native-lossless music works split into 253 train / 26 validation /
-21 test. [The original training run](../docs/native-training-20261009.md) documents
+21 test. [The original training run](../docs/studies/native-training-20261009.md) documents
 acquisition, recipe and earlier checkpoints. MUSDB and Slakh are not used.
 
 See [workspace layout](../docs/workspace.md) for local raw audio, prepared pairs,
@@ -102,7 +102,7 @@ Validation membership, crop positions, and source quotas are fixed. Checkpoint
 selection defaults to missing-high-band validation loss, using low-band identity
 as the tie-breaker. The controlled `balanced_continuation.yaml` objective-v2 profile
 uses normalized total loss and high-band loss as the tie-breaker, with raw metrics
-retained for comparison. See [the loss audit](../docs/loss-audit-20261010.md).
+retained for comparison. See [the loss audit](../docs/studies/loss-audit-20261010.md).
 
 Historical continuation profiles and migration flags are documented in
 [experiment workflows](EXPERIMENTS.md). They are controlled comparisons, not the

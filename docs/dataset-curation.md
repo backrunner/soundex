@@ -126,7 +126,7 @@ At the completed-run observation on 2026-10-10, all 300 works had produced
 are 106,142 pairs. Fresh MPS training completed all 200 epochs at 01:00 Singapore
 time and saved checked schema-1.2 weights, without a legacy checkpoint or
 teacher. Speech's actual draw share is 1/254 (0.3937008%), matching the smallest
-training genre. See [the current run](native-training-20261009.md) for split counts,
+training genre. See [the current run](studies/native-training-20261009.md) for split counts,
 checkpoint hashes and qualification still pending.
 
 Raw audio, processed pairs, source-page evidence, download plans and per-file
@@ -134,24 +134,24 @@ catalogs stay local and ignored. Only source documentation is published; see
 [native sources](../training/source_catalogs/README.md). Public documentation
 records a dated observation; the local job's `progress.json` is the live status.
 
-The [Japanese source expansion](japanese-sources-20261009.md) acquired 42 original
+The [Japanese source expansion](studies/japanese-sources-20261009.md) acquired 42 original
 WAV/FLAC masters: three Japanese creator compositions and six standalone JRPG
 themes add nine reviewed full works. Thirty-three loops/cues/variants remain
 supplements. Native mono and Japanese-style music are retained without inventing
 Japanese regional or vocal coverage.
 
-The [additional Japanese acquisition](japanese-additional-sources-20261009.md)
+The [additional Japanese acquisition](studies/japanese-additional-sources-20261009.md)
 retains 46 original FLAC masters from kazunocobit, menogin and HarryArtz, adding
 44 distinct works after grouping variants and keeping the short cue separate.
 Two valid masters with DC offsets have measured, explicitly credited derivatives;
 their originals remain intact. That Japanese-batch snapshot reported 37
 remaining gaps. Raw downloads and private email delivery links remain local.
 
-The [native Slakh replacement batch](slakh-replacement-sources-20261009.md) adds 55
+The [native Slakh replacement batch](studies/slakh-replacement-sources-20261009.md) adds 55
 reviewed works from free German and US publisher FLAC albums, including vocal
 rock, acoustic/anti-folk and country-rock. That source/coverage snapshot
 reported 34 gaps against the strict 1,000-work plan. The subsequent
-[free pilot completion batch](pilot-300-sources-20261009.md) adds another 23 works
+[free pilot completion batch](studies/pilot-300-sources-20261009.md) adds another 23 works
 from two creators and 79.84 minutes. Unique selected music now totals 1212.39
 minutes; VCTK adds 23.85 minutes, for 1236.24 source minutes across future
 train/validation/test splits.
@@ -159,7 +159,7 @@ Slakh contributes zero minutes to this run.
 
 ## Source and artifact review
 
-The [additional creator-original survey](source-expansion-20261008.md) supplies a
+The [additional creator-original survey](studies/source-expansion-20261008.md) supplies a
 separate 21-file free WAV plan with jazz-fusion, pop, funk and electronic material.
 Its short country cue is retained but does not inflate full-song coverage. Three
 valid float masters with slight over-unity peaks receive measured common stereo

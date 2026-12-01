@@ -11,8 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CJK = re.compile(r"[\u3400-\u9fff]")
 # Preserve exact upstream attribution/work titles, not untranslated project prose.
 PROVENANCE_NAMES = {
-    "docs/japanese-additional-sources-20261009.md": ("桃治いの", "祭・fes-beat"),
-    "docs/japanese-sources-20261009.md": ("前へ、すすむぞっ", "新しいあした", "新しい明日"),
+    "docs/studies/japanese-additional-sources-20261009.md": ("桃治いの", "祭・fes-beat"),
+    "docs/studies/japanese-sources-20261009.md": ("前へ、すすむぞっ", "新しいあした", "新しい明日"),
 }
 LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^\s)]+)(?:\s+\"[^\"]*\")?\)")
 

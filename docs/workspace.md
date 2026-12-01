@@ -34,7 +34,7 @@ data/                      Local artifacts, all ignored
 references in historical immutable manifests. New runs should use `data/` paths.
 Retained survey receipts are historical evidence, not an approved source catalog.
 Only the current audited catalog selects training inputs.
-The completed [P33 broad spectrum study](broad-spectrum-study.md) is under
+The completed [P33 broad spectrum study](studies/broad-spectrum-study.md) is under
 `data/runs/broad-spectrum-p33-20261020/`, including frozen update sequences,
 source dependencies, four final endpoints, native reviews and 280,000 timing hops.
 `evaluation-20261021/` verifies 731 evidence files and records per-recording
@@ -44,7 +44,7 @@ attempt remains as failure evidence. P32 stage attribution and scheduling
 comparisons are separately retained in `data/runs/spectrum-stages-p32-20261020/`
 and `data/runs/scheduling-p32-20261020/`. No historical run is overwritten.
 
-The completed [P32 spectrum-first study](spectrum-priority-study.md) is under
+The completed [P32 spectrum-first study](studies/spectrum-priority-study.md) is under
 `data/runs/spectrum-priority-p32-20261020/`, with frozen source/configuration and
 six frozen endpoints, native reviews and 420,000 timing hops. The post-run
 `evaluation-20261020/` summary verifies 307 hash bindings and retains per-record
@@ -52,56 +52,56 @@ regressions and all timing overruns. Its independent preflight, reference checks
 FFmpeg test environment are under `data/runs/spectrum-priority-p32-preflight-20261020/`.
 No original audio or local experimental checkpoints are published.
 
-The completed [P31 phase/coordinate study](phase-coordinates-study.md) is under
+The completed [P31 phase/coordinate study](studies/phase-coordinates-study.md) is under
 `data/runs/phase-coordinates-p31-20261019/`, with frozen source, registration,
 supervisor exit records and all eight checkpoints. The read-only assessment and
 mechanism diagnostics are in its `evaluation-20261020/` subdirectory. Its separate four-step preflight is under
 `data/runs/phase-coordinates-p31-preflight-20261019/` and passed all 160 native roles.
 These are training diagnostics, not production weights or independent quality evidence.
 
-The completed [P30 phase-swap audit](phase-swap-audit.md) is under
+The completed [P30 phase-swap audit](studies/phase-swap-audit.md) is under
 `data/runs/phase-swap-p30-20261019-v2/`, with frozen source/configuration, all
 reference-assisted native reports and completion integrity evidence. These are
 training-only oracle diagnostics, not deployable model artifacts.
-The completed [P29 direct-spectrum diagnostic](direct-spectrum-study.md) lives under
+The completed [P29 direct-spectrum diagnostic](studies/direct-spectrum-study.md) lives under
 `data/runs/direct-spectrum-p29-20261019/`, with frozen source, registration,
 validation receipts, completion audit and successful supervisor exit. Its fixed crops are training
 materials even in legacy review directories named `development`.
-The completed [P28 small-model study](small-mechanism-study.md) lives under
+The completed [P28 small-model study](studies/small-mechanism-study.md) lives under
 `data/runs/small-mechanisms-p28-20261019/`, with committed frozen source,
 `study/progress.json`, `pipeline.log` and `supervisor.json` recording successful exit.
 `completion-audit-20261019.json` records the final artifact integrity check.
 Its separate discarded preflight is under `data/runs/small-mechanisms-p28-preflight-20261019/`.
-The [P27 mechanism audit](head-collapse-audit.md) remains under
+The [P27 mechanism audit](studies/head-collapse-audit.md) remains under
 `data/runs/head-collapse-p27-20261019-v2/`. The completed P26 large-model route is
 retired from further training; `data/runs/broad-budget-p26-20261017-v2/` retains
 the frozen source, complete checkpoints, exports and review evidence. Earlier runs are indexed in
-[research history](research.md) and [native-lossless training](native-training-20261009.md). Retired Slakh audio/pairs
+[research history](research.md) and [native-lossless training](studies/native-training-20261009.md). Retired Slakh audio/pairs
 have been removed; their historical manifest and recipe receipts remain under
 `data/evidence/retired-corpora/`. Historical generated audio, duplicate periodic
 checkpoints and unused tool/cache copies are removed with deletion receipts.
 
-The earlier [V5 experiments](goal-refinement-20261011.md) use
+The earlier [V5 experiments](studies/goal-refinement-20261011.md) use
 `data/runs/{calibrated,circular}-continuation-20261011/`; their frozen source,
 resolved config, best/final checkpoints and logs remain local. Export/parity,
 development and recording-held-out comparisons, metric diagnostics, listening WAVs
 and resource receipts are under `data/reports/goal-refinement-20261011/`.
 The listening score sheet is unfilled; generated listening files are not listening evidence.
 
-The [V6 deployment-aware continuation](deployment-refinement-20261011.md)
+The [V6 deployment-aware continuation](studies/deployment-refinement-20261011.md)
 uses `data/runs/deployment-continuation-20261011/` and
 `data/reports/deployment-refinement-20261011/`. These contain the frozen source,
 resolved configuration, local checkpoints/export, validation and stream comparisons,
 proxy diagnostics and resource receipts. Training audio and experimental weights
 remain outside Git.
 
-The [architecture study](architecture-research-20261011.md) keeps a frozen source
+The [architecture study](studies/architecture-research-20261011.md) keeps a frozen source
 under `data/runs/architecture-study-20261011/source/`, matched configs/checkpoints
 under `experiments/{polar-small,shape-small,shape-large}/`, and evidence under
 `data/reports/architecture-study-20261011/`. The matched V6 control is reused with
 a fresh CPU validation/export/parity check. `progress.json` tracks training/export;
 `delivery-progress.json` tracks the subsequent Rust quality and cost checks.
-The [completed study report](architecture-study-20261011.md) records the selected
+The [completed study report](studies/architecture-study-20261011.md) records the selected
 hash, quality tradeoffs and measured budgets. Local blind-listening materials are
 under `data/reports/architecture-study-20261011/listening/`; their score sheet is
 unfilled and does not establish a listening pass.

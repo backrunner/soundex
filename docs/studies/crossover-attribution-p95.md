@@ -1,0 +1,68 @@
+# P95 retained and model magnitude contributions through native synthesis
+
+The retained-side contribution accounts for the temporal gain lost at the magnitude crossover. In native Rust, removing magnitude remixing at frequencies at or above 8 kHz with a retained contribution improves all eight paired TRAIN means for magnitude, shape change and attack. Restoring only transition bins gives much smaller effects. Global and both localized controls fail all eight clean preservation cells.
+
+## Question and locked comparisons
+
+[P94](hf-output-p94.md) found favorable raw magnitude, shape-change and attack means in all eight paired TRAIN cells. The temporal directions fell to one and three cells when the native path applied magnitude fusion. P95 replayed the frozen P94 joint objective and exact P92 long-absolute control to locate the source of that transition. [P93](editable-change-p93.md) measured training losses on the pre-overlap-add editable grid. [P37](fusion-boundary-audit.md) measured broad native fusion policy changes on earlier models. Here the primary attribution concerns how two matched recent models' magnitude contributions interact under the same native fusion weights and synthesis. The existing native phase-only mode gives a separate full-path policy control.
+
+The 80 locked paired TRAIN slots represent 74 recordings. Each schedule has 40 own-schedule recordings. Cross-schedule cells include 24 or 21 music sources outside the corresponding continuation's known work aliases. The original training history can include those sources. The same registered inputs include 80 already-lossless controls and 16 exposed stereo AAC recordings. All reference measurements use the paired original lossless PCM. Bootstrap intervals use recording-level pairing and 2,000 draws with seed 71. This is a zero-update mechanism and policy diagnostic.
+
+## Contribution swaps through complete overlap-add
+
+For each frame and frequency bin the frozen native trace gives the observed magnitude, the activity-selected model magnitude and phase, and the effective model weight (w). Inactive frames take observed spectra and have zero model weight. Partition activity-selected complex spectra into ((1-w)) and (w) shares of the same activity spectrum. At the magnitude crossover, the first share uses the observed magnitude instead. Both shares keep the activity phase used by this native shadow stage. The model-magnitude share carries the tiny native fused magnitude round-trip residual. This ordering lets the retained share contain model-dependent phase even when its magnitude comes entirely from the input.
+
+Synthesize both shares on the complete 256-sample Hann, 128-hop timeline before crop scoring. One branch change comes from replacing only P92's retained contribution with P94's. The other changes only the model contribution. Both observed endpoints come directly from the native trace. For the two synthetic hybrids, assign half of the measured PCM closure residual to each share. Reassign the residual to either side for a numerical sensitivity calculation. The activity and magnitude stages both use all four combinations.
+
+For each original-reference metric the transition is decomposed into changes in the retained-side simple effect, model-side simple effect, and their interaction. The simple effects use unmodified P92 as the starting combination. The signed interaction equals the difference of the two retained-side effects with model sides held fixed in turn. These three signed changes sum to the observed P94-versus-P92 change across the crossover. The interaction includes nonlinear waveform reanalysis and metric behavior. In a separate waveform-domain diagnostic the HF power of the P94-minus-P92 signal includes twice the real cross product of the two complex component changes after overlap-add. Cross power and metric interaction measure different quantities.
+
+## Native control
+
+Rust's existing phase-only diagnostic mode removes magnitude remixing while retaining phase fusion, detector conditioning and the output safety path. Compare both frozen models under current and phase-only modes on the same aligned input. Per-hop observed features, conditioning and predictions must reproduce exactly between modes on mono traces. Compare P94 phase-only with P94 current separately from either model's difference against P92. The registered bypass screen requires no increase in paired absolute HF magnitude RMS and decreases in shape-change and attack for every paired cell. The clean controls require no increase in HF magnitude RMS and full PCM RMS. This evaluates the existing global ablation, with no changes to native inference policy.
+
+## Contribution and global policy results
+
+The primary run completes 176 cases and 2,256 native score paths across both modes. The 1,000 mono paths reproduce per-hop features, conditioning and predictions exactly between modes. Current-mode mono renders reproduce the original stored PCM. The decomposition pairs 500 frozen model traces to form 250 matched source/model comparisons. At activity and magnitude stages the four-corner endpoint comparisons reproduce P94's stored means and recording-bootstrap intervals.
+
+| Metric | Total adverse crossover shift | Retained-side share of the signed shift | Recording intervals above zero, total / retained side |
+| --- | ---: | ---: | ---: |
+| Absolute HF magnitude RMS | +2.95e-9 to +1.26e-8 PCM RMS | 84.8–103.6% | 0/8 / 0/8 |
+| Within-band shape-change power | +9.31e-11 to +3.17e-10 PCM squared | 100.2–102.2% | 7/8 / 6/8 |
+| Attack RMS | +3.42e-9 to +1.29e-8 PCM RMS | 97.4–101.5% | 8/8 / 8/8 |
+
+The retained-side temporal transition is positive in all eight means and keeps its sign when the numerical residual is assigned entirely to either component. Some shares exceed 100% because the other signed terms partly offset the retained-side shift. The interaction's absolute share is below 0.005% for shape-change power and at most 0.152% for attack. Coherent HF cross power can be constructive or destructive. Its median is +1.37% of the sum of the two component change powers before crossover and +0.82% after crossover on cases with nonzero total change. This is physical interference of the model difference after synthesis. It supplies no direct proxy for the relative attack or shape errors.
+
+Before crossover, the median fractions of native-grid HF model-difference power on pure retained, transition and fully generated bins are 22.36%, 5.99% and 66.31%, respectively. Each median is taken separately. The majority of changed-bin power can lie on the generated side while the retained side accounts for the lost temporal improvement. Maximum signal closure is 5.99e-7 peak and 6.38e-8 RMS after warmup. The nominal fused-magnitude round-trip closure is at most 2.34e-9 peak and 2.32e-10 RMS. The independent audit reconstructs 1,196 recording-paired estimates and intervals from per-case values.
+
+With global magnitude remixing removed in Rust, P94 improves absolute HF magnitude by 0.523–0.760%, shape-change power by 0.754–2.600%, and attack RMS by 0.369–0.886% against the same graph with current fusion. All eight paired means improve each target. Seven magnitude intervals and all eight shape and attack intervals are below zero. Under the same phase-only policy P94 also beats P92 in all eight paired means on each target. The four exposed AAC means improve each when compared with P94 current, and all twelve intervals lie below zero. These changes document an actual policy effect and retain separate model-relative magnitudes.
+
+On the clean roles the same global control raises HF magnitude RMS by 0.0082–0.2221% and full PCM RMS by 0.2074–1.6943%. All eight paired recording intervals lie above zero for both metrics. The clean portion of the bypass screen passes 0/8 cells. For example, clean recording `174a0beb4171` at 852/12 rises from 2.560e-5 to 3.705e-4 full PCM RMS. The paired-source mean gain retains adverse recordings such as `8f31dbf3a78c` at 852/13, where HF magnitude RMS increases from 0.00187155 to 0.00190144.
+
+The identity model was rendered under both policies for all 176 cases. Current identity and untreated input reproduce the sealed P90 scores. The identity model's two policies give bit-identical evaluated PCM for 129 cases. The maximum difference is 1.79e-7 peak and 1.81e-9 RMS across the remainder. This controls for policy arithmetic and the common safety path separately from the trained graphs.
+
+
+Compared with untreated compression, global phase-only reduces paired magnitude RMS by 1.52–5.31% while increasing paired shape-change power by 0.63–1.22%. It reduces paired shape-change power by 0.67–1.87% against identity through current DSP. On exposed AAC it reduces magnitude RMS by 3.55–4.49% and shape-change power by 2.02–2.39% against untreated input. Source-referenced results against untreated, identity under each policy, P92, and the same P94 graph under current fusion remain distinct in the audit.
+
+## Localized native controls
+
+A separately registered extension measures two fixed restrictions of the phase-only intervention through the actual Rust diagnostic binary. One substitutes model magnitudes only at or above 8 kHz where the native model weight is less than one. The other further restricts the substitution to transition weights strictly between zero and one. Both keep normal phase fusion, processing of inactive frames, limiting and the original magnitude path below 8 kHz or at fully generated weights. No frequency or detector threshold was selected from measured results.
+
+The first debug build failed the preregistered exact current-output check. Its maximum sample discrepancy on the first preflight input was 7.45e-9. The failure and original configuration are archived. The complete extension uses the optimized profile of the original frozen replay. Current PCM reproduces bit for bit on all 1,128 model/input paths. Global phase-only reproduces all 1,128 earlier score vectors. The extension contains 4,512 renders on the same panel. A second independent aggregation verifies 600 paired comparisons and both localized decisions.
+
+The table uses error changes of P94 against the same graph with current fusion. Each range covers eight recording-paired TRAIN cells.
+
+| Magnitude policy change | Paired magnitude RMS decrease | Paired shape-change power decrease | Paired attack RMS decrease | Clean full PCM RMS increase |
+| --- | ---: | ---: | ---: | ---: |
+| Global phase-only | 0.523–0.760% | 0.754–2.600% | 0.369–0.886% | 0.207–1.694% |
+| Model magnitude at HF weights below one | 0.555–0.786% | 0.812–2.760% | 0.410–0.908% | 0.00101–0.01144% |
+| Model magnitude at HF transition weights | 0.023–0.146% | 0.0077–0.1130% | 0.0011–0.0472% | 0.000112–0.004392% |
+
+Both localized variants pass all eight paired cells and zero clean cells. In the broader HF-only variant, seven magnitude intervals, all eight shape-change intervals and all eight attack intervals favor the intervention. In the transition-only variant the corresponding counts are eight, zero and one. The difference isolates the practical value of changing bins that the usual magnitude path fully preserves above 8 kHz. The broader HF-only variant raises intervention HF power versus aligned compressed input by 5.89–8.95%, alongside the paired magnitude, shape and attack gains. All three metrics improve in the four exposed stereo AAC means, with all twelve intervals below zero. The HF-only variant also restores all eight favorable paired P94-minus-P92 directions when both use the same policy. The transition-only mode retains just one favorable comparative shape-change mean and three attack means, as in current fusion.
+
+The localized variants reduce the full-band clean cost relative to global phase-only. Both still raise mean clean HF magnitude RMS and full PCM RMS in every cell with intervals above zero. With HF-only, clean HF magnitude increases 0.00784–0.22071%. On `104427fe36a3f` it rises from 3.56653e-5 to 4.14403e-5 PCM RMS, and full PCM RMS rises from 1.78295e-5 to 2.52031e-5. The transition-only mode's clean magnitude means increase by 0.00055–0.01893%. Absolute full PCM mean increases are 9.37e-10 to 2.38e-8. A small absolute cost leaves the registered preservation objective unfulfilled. No new independent works or blind listening were evaluated.
+
+## Evidence and follow-up
+
+The results support testing a matched training objective under a verified HF-localized synthesis path with explicit lossless-input preservation. Calibrate and check the training proxy for the same native bins and timeline. Keep the frozen current and HF-only P94 controls so inference policy and learning effects remain identifiable. Evaluate paired magnitude and transients along with clean bands and whole-PCM errors. The global removal and the two localized policies remain offline controls.
+
+Use the [crossover attribution runner](../../training/scripts/audit_crossover_attribution.py) with the sealed P94 run and its report. Prepare the snapshot, then run its preflight and full replay against that snapshot. The [component synthesis](../../training/evaluation/crossover_attribution.py) and [native diagnostic modes](../../crates/soundex-core/src/diagnostics/ablation.rs) define the compared paths. Raw results and receipts are in `data/runs/crossover-attribution-p95-20261120/`. Independent audits, identity controls, the failed debug fixture, and the complete optimized localized rerun are in `data/runs/crossover-attribution-p95-report-20261120/`. The Python suite passed 1,060 tests. The Rust core library passed 43 tests with one ignored, and its all-target Clippy check passed with warnings denied.

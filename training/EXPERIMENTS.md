@@ -29,7 +29,7 @@ six-epoch budgets. A legacy-parent architecture migration explicitly requires
 or structure cannot directly resume old optimizer state. The data and sample ratios
 must be resolved from the existing native run, rather than using example paths/ratios.
 See [the objective definitions](../docs/inpainting-objective.md)
-and [measured follow-up results](../docs/optimization-20261011.md).
+and [measured follow-up results](../docs/studies/optimization-20261011.md).
 
 `calibrated_continuation.yaml` and `circular_continuation.yaml` compare objective v5
 with and without circular phase input features. V5 supervises reconstructed high-band
@@ -41,7 +41,7 @@ channels, adding 144 parameters; migration explicitly requires
 It preserves the parent raw channel and initializes the added channels to zero.
 Do not combine this migration with `--initialize-zero-interactions`.
 Resolve real source paths and audited sampling ratios before running either profile.
-See [the V5 methods and deployment evidence](../docs/goal-refinement-20261011.md).
+See [the V5 methods and deployment evidence](../docs/studies/goal-refinement-20261011.md).
 
 `deployment_continuation.yaml` adds objective v6: default MatchEdge gain before
 reconstruction and a reference-relative reconstructed temporal loss. It retains
@@ -49,7 +49,7 @@ raw V5 terms, the legacy architecture, eight epochs and frozen BN. The cropped
 sequence gain uses a detached first-frame steady-state bootstrap; online cutoff,
 limiting and gating still need actual Rust validation. Pass the canonical parent
 data/ratios with `--initialize-generator-from`, not `--resume` with a changed loss.
-See [the V6 experiment and limitations](../docs/deployment-refinement-20261011.md).
+See [the V6 experiment and limitations](../docs/studies/deployment-refinement-20261011.md).
 
 `scripts/prepare_architecture_study.py` derives matched control / polar-small /
 shape-small / shape-large configurations from a reviewed parent without changing
@@ -59,8 +59,8 @@ head and widths 128/512. Explicit migration requires
 `--initialize-spectral-refiner --initialize-generator-from /path/to/parent.pth`.
 It adds no temporal context or runtime buffering. Keep the V6 objective and compare
 actual Rust audio, model size and runtime costs before promoting a candidate.
-See [the research and experiment protocol](../docs/architecture-research-20261011.md).
-The [completed eight-epoch comparison](../docs/architecture-study-20261011.md)
+See [the research and experiment protocol](../docs/studies/architecture-research-20261011.md).
+The [completed eight-epoch comparison](../docs/studies/architecture-study-20261011.md)
 separates development loss, Rust output quality and deployment cost; lower loss
 alone does not promote any of the new experimental weights.
 
@@ -76,7 +76,7 @@ stay aligned dry while history fills; this enhancement warmup adds no output del
 Both experiment arms use `sequence_warmup_frames: 8` followed by eight supervised
 frames, so CPU validation must pass `warmup_frames=8` too. Keep loss and crop protocol
 matched; totals from the earlier eight-frame-only study are not direct comparisons.
-See [the causal experiment contract](../docs/causal-context-20261011.md).
+See [the causal experiment contract](../docs/studies/causal-context-20261011.md).
 `training.trainable_scope: temporal_only` freezes all parent parameters and trains
 only the four new temporal tensors. It requires nine-frame context, frozen BN,
 no GAN and a warm-started nonzero refiner head; a zero frozen head cannot propagate
@@ -110,7 +110,7 @@ with `--parent <frame-refiner.pth> --output-dir <new-study>`. Both use identical
 long sequences and DSP warmup; only multiresolution loss weights differ. Final
 checkpoints are rescored with one common CPU objective, so their differently
 weighted training totals are not compared directly. See the
-[protocol and results](../docs/multires-reconstruction-20261011.md).
+[protocol and results](../docs/studies/multires-reconstruction-20261011.md).
 
 ### Input-conditioned gain calibration (experimental)
 
@@ -120,7 +120,7 @@ music/speech manifests, excludes non-train recordings, chooses regularization on
 a recording-disjoint inner split, and freezes an artifact before Rust development
 scoring. The neural ONNX stays unchanged. The current regression target improves
 while actual high-band recovery worsens; do not enable the fitted JSON by default.
-See the [protocol and measured limits](../docs/gain-calibration-20261011.md).
+See the [protocol and measured limits](../docs/studies/gain-calibration-20261011.md).
 
 ### Phase reconstruction ablation (experimental)
 
@@ -146,11 +146,11 @@ The bridge explicitly sets and verifies `SOUNDEX_EVAL_PHASE_POLICY`; benchmark
 executables accept `SOUNDEX_PHASE_POLICY` and record the loaded policy. Both
 experimental policies require Neural mode. The training loss proxy has not been
 changed to use this policy; this is a DSP-only study with fixed ONNX weights.
-See [results and limitations](../docs/phase-reconstruction-20261011.md).
+See [results and limitations](../docs/studies/phase-reconstruction-20261011.md).
 
 ## Original causal backbone probes
 
-The [P0/P1 study](../docs/causal-prototypes-20261011.md) implements original GRU/TCN
+The [P0/P1 study](../docs/studies/causal-prototypes-20261011.md) implements original GRU/TCN
 complex-residual models with an [explicit-state 2.0 contract](../docs/causal-state-contract.md).
 `export_causal.py` checks sequential ORT parity before publishing local artifacts;
 `scripts/probe_causal_core.py` also checks Rust parity and irregular chunking.
@@ -172,7 +172,7 @@ does not prove that enhancement was available. No raw audio/checkpoints are publ
 `run_causal_study.py` trains fresh legacy/GRU/TCN models using the same frozen
 paired draws, native-rate crops, 64-hop burn-in and `causal-reconstruction-v1`.
 The registered comparison is 4096 updates × batch 4 × two seeds per backbone.
-See [methods, numerical validation and limits](../docs/causal-training-20261012.md).
+See [methods, numerical validation and limits](../docs/studies/causal-training-20261012.md).
 
 Build `soundex-gain-data`, `soundex-prediction-replay` and `soundex-stream-eval`
 before running. From this directory, the historical study can be resumed with its frozen source with:
@@ -200,7 +200,7 @@ Rust output metrics. No checkpoint is automatically promoted or uploaded.
 v1 control, reference-conditioned excess-energy supervision, and the same loss
 with 12.5% native-lossless identity controls. All arms select checkpoints using
 the same new objective, with separate train-domain probes and post-selection
-held-out recording review. See [the protocol and limits](../docs/weak-band-study-20261012.md).
+held-out recording review. See [the protocol and limits](../docs/studies/weak-band-study-20261012.md).
 It requires completed P2 parents, freezes scoring binaries, and never promotes a
 model automatically. Passing loss/shape tests does not establish generalization.
 
@@ -218,7 +218,7 @@ is not an independent test and never promotes a model.
 `models.causal_objective.render(..., limiter_mode="smooth-knee")` is covered by
 Rust replay parity. Completed P2/P3 training used the default legacy limiter;
 changing their objective after training is not a valid loss comparison. See
-[the DSP study and remaining limits](../docs/limiter-study-20261012.md).
+[the DSP study and remaining limits](../docs/studies/limiter-study-20261012.md).
 
 ## P4 smooth-DSP restoration study
 
@@ -227,4 +227,4 @@ matched arms: smooth DSP control, reference-aware peaks, and bidirectional band
 energy. Two seeds, identical identity-mixed draws, 1024 updates per arm and one
 common selection objective isolate the changes. Raw references remain unlimited;
 Rust output metrics and historical held-out review remain separate from selection.
-See [the frozen protocol and run status](../docs/balanced-restoration-study-20261012.md).
+See [the frozen protocol and run status](../docs/studies/balanced-restoration-study-20261012.md).

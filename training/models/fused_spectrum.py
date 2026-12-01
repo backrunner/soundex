@@ -35,11 +35,16 @@ def prepare_fusion(batch):
     }
 
 
-def fused_stages(prediction, observed, plan):
+def fused_stages(prediction, observed, plan, *, model_magnitude_bins=None):
     weights = plan["weights"]
     fused = blend_deployment_features(observed, prediction, weights)
     # Rust copies retained bins without a dB -> linear -> dB round trip.
     fused = torch.where(weights == 0, observed, fused)
+    if model_magnitude_bins is not None:
+        magnitude = torch.where(
+            model_magnitude_bins, prediction[:, 0].clamp(-200, 100), fused[:, 0]
+        )
+        fused = torch.stack((magnitude, fused[:, 1]), dim=1)
     prelimit = synthesize(complex_features(fused))
     wet = limit(prelimit, "smooth-knee")
     gate = plan["gate"]

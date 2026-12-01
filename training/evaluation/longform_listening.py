@@ -17,8 +17,12 @@ from evaluation.rust_bridge import read_sxa
 
 
 def write_trial(directory, reference, conditions, rate, rng):
-    if rate != 48000 or reference.shape[0] != 10 * rate:
-        raise ValueError("listening trial requires ten seconds at 48 kHz")
+    if (
+        rate not in (44100, 48000)
+        or reference.shape[0] != 10 * rate
+        or not np.isfinite(reference).all()
+    ):
+        raise ValueError("listening trial requires ten finite seconds at 44.1 or 48 kHz")
     if any(w.shape != reference.shape or not np.isfinite(w).all() for w in conditions.values()):
         raise ValueError("listening condition geometry/nonfinite mismatch")
     anchor = sosfiltfilt(butter(8, 3500, fs=rate, output="sos"), reference, axis=0).astype(
@@ -77,16 +81,18 @@ def build_pack(config, cases, output):
         trials.append(trial)
         keys[trial["id"]] = {**key, "case": case["id"], "source": case["source"]}
     write_json_report(keys, output / "listening-key.json")
+    write_listener_files(directory, trials, config["sources"], "soundex-longform-p55-v1")
+
+
+def write_listener_files(directory, trials, sources, protocol):
     template = Path(__file__).with_name("listening.html").read_text()
     # Embedded data contains no source/model labels or answer key.
-    manifest = json.dumps({"protocol": "soundex-longform-p55-v1", "trials": trials}).replace(
-        "<", "\\u003c"
-    )
+    manifest = json.dumps({"protocol": protocol, "trials": trials}).replace("<", "\\u003c")
     (directory / "index.html").write_text(template.replace("__TRIAL_DATA__", manifest))
     with (directory / "CREDITS.csv").open("w", newline="") as file:
         writer = csv.writer(file)
         writer.writerow(["title", "author", "source", "license", "changes"])
-        for row in config["sources"]:
+        for row in sources:
             writer.writerow(
                 [
                     row.get("recording_title", row["id"]),

@@ -19,35 +19,35 @@ recorded separately. Paired-example counts are not counts of independent works.
 | `local-mps-20261007-125023` | MUSDB18-HQ manifest | Unpublished; excluded from the commercially usable official-weight route |
 | `local-mps-256-128-20261007-220130` | MUSDB18-HQ; `parity-qualified.onnx` denotes numerical verification only | Unpublished; numerical parity does not establish rights clearance |
 | `local-mps-diverse-lossless-smoke-20261008` | The Crypts! / Revolution Void music, Slakh and VCTK; not the completed later large training run | Unpublished; Slakh underlying rights and complete music-source permissions remained unresolved |
-| Native regional lossless run | 300 music works plus VCTK passed paired-manifest/file checks; random initialization, no old weights or teacher; 200 epochs completed at 01:00 on October 10; epoch 168 exported and passed 13 cross-runtime consistency checks | MUSDB and Slakh excluded; final-artifact rights and complete quality acceptance remain unfinished. See [training](../docs/native-training-20261009.md) and [validation](../docs/native-validation-20261010.md). |
-| Objective v2, eight-epoch continuation | Only the native epoch-168 generator was inherited; parent SHA-256 `a4fed7e7f4a463c01213d2a0705286c85a63b8e3b34c6681dcd9124cf7530650`; unchanged recipe, manifests and validation membership; no other old weights or teacher | Baseline unchanged; derivation does not remove attribution or release-review obligations. Numerical consistency is not an official Apache-2.0 release. See [loss audit](../docs/loss-audit-20261010.md). |
+| Native regional lossless run | 300 music works plus VCTK passed paired-manifest/file checks; random initialization, no old weights or teacher; 200 epochs completed at 01:00 on October 10; epoch 168 exported and passed 13 cross-runtime consistency checks | MUSDB and Slakh excluded; final-artifact rights and complete quality acceptance remain unfinished. See [training](../docs/studies/native-training-20261009.md) and [validation](../docs/studies/native-validation-20261010.md). |
+| Objective v2, eight-epoch continuation | Only the native epoch-168 generator was inherited; parent SHA-256 `a4fed7e7f4a463c01213d2a0705286c85a63b8e3b34c6681dcd9124cf7530650`; unchanged recipe, manifests and validation membership; no other old weights or teacher | Baseline unchanged; derivation does not remove attribution or release-review obligations. Numerical consistency is not an official Apache-2.0 release. See [loss audit](../docs/studies/loss-audit-20261010.md). |
 
 Subsequent V3 → V4 → V5 initialization still derives only from native epoch 168,
 without external teachers or MUSDB/Slakh weights. Both V5 arms completed eight epochs
 on 2026-10-11 with frozen source `db738344` and common V4 epoch-4 parent SHA-256
 `a152f00c6907221a4af80986364f621c1d884e9df0af22ba001ff419a574ccab`.
 The recipe, manifests and attribution obligations are unchanged; exact derived hashes
-are in the [goal review](../docs/goal-refinement-20261011.md). This updates provenance,
+are in the [goal review](../docs/studies/goal-refinement-20261011.md). This updates provenance,
 not permissions or release clearance. Experimental weights remain local.
 
 V6 deployment alignment also starts from V4 epoch 4, without external models or new
 data. Frozen source is `e6946b2`; eight-epoch training selected epoch 4, checkpoint
 SHA-256 `22c39a78baca386c2b30d34641f02dea7cf83a331f00eefd8390d769f0a8a433`,
 ONNX `18ea464cfcc4c978b252f1b6ad04ce5e1fc427dc225b58759b6a8e69d2b57336`.
-Recipe and manifest bindings are unchanged. See [V6](../docs/deployment-refinement-20261011.md).
+Recipe and manifest bindings are unchanged. See [V6](../docs/studies/deployment-refinement-20261011.md).
 This adds no release authorization.
 
-The three new [representation/capacity arms](../docs/architecture-study-20261011.md)
+The three new [representation/capacity arms](../docs/studies/architecture-study-20261011.md)
 also start from V4 epoch 4, frozen source `7cfaf784`, with eight epochs and unchanged
 data/manifests. The fixed CPU selection rule selected `shape-large`, checkpoint
 `8d5795cfe62a572e2221c657997951f6fb3b843911219087584e006b2218a53c`, ONNX
 `a9a5096d1cc87eaf3c151ce9d25fc4dc1f4abe33db84b7a94076739c66fa78d3`.
-The [paper survey](../docs/architecture-research-20261011.md) informs methods only:
+The [paper survey](../docs/studies/architecture-research-20261011.md) informs methods only:
 these original implementations import no surveyed-model code, weights, training
 audio or teacher outputs. Architecture changes do not remove source obligations
 or grant release clearance. All artifacts remain local.
 
-The [finite causal-context study](../docs/causal-context-20261011.md) starts from the
+The [finite causal-context study](../docs/studies/causal-context-20261011.md) starts from the
 `shape-small` parent `a5166a6f56239a31a48986725188aa19c1c199c565904c76aca0f160a19f393a`.
 Both arms completed eight epochs with source `52ca6b93`, unchanged recipe/manifests
 and no external code, teacher, weights or audio. Exact derived hashes are in the
@@ -56,12 +56,12 @@ The subsequent two-epoch temporal-parameter probe, source `9fd534d7`, uses the s
 parent, updates only new temporal parameters and preserves every parent tensor
 bit-for-bit. Sources and obligations are unchanged; no new clearance is claimed.
 
-The [continuous reconstruction/MR study](../docs/multires-reconstruction-20261011.md)
+The [continuous reconstruction/MR study](../docs/studies/multires-reconstruction-20261011.md)
 uses the same `shape-small` parent and source `a27550ac`. V7 changes supervision and
 DSP warmup without adding audio, external weights or teacher outputs. Its local
 artifacts retain the same source obligations and are not automatically release-ready.
 
-[Input-conditioned gain calibration](../docs/gain-calibration-20261011.md) leaves that
+[Input-conditioned gain calibration](../docs/studies/gain-calibration-20261011.md) leaves that
 neural graph unchanged and fits 10 DSP coefficients from training recordings in the
 same native-lossless recipe. Its JSON is unpublished. No new data, external weights
 or teacher are introduced; attribution and release review remain necessary.

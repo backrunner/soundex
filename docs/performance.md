@@ -225,12 +225,12 @@ read from a control thread, and add no callback allocations or waits.
 `SOUNDEX_REALTIME_WORKER_RT=0` disables the macOS time-constraint request only
 for an explicit QoS comparison. The default remains `1`. Earlier short QoS-only
 and native-idle-spin trials did not pass availability checks; neither is a new
-default scheduling policy. See [the follow-up evidence](optimization-followup-20261010.md).
+default scheduling policy. See [the follow-up evidence](studies/optimization-followup-20261010.md).
 
 
 ## Prepared startup and architecture comparison
 
-The [2026-10-11 comparison](optimization-20261011.md) pairs V3, the V4 control
+The [2026-10-11 comparison](studies/optimization-20261011.md) pairs V3, the V4 control
 and optional amplitude/phase interactions on the same real PCM.
 `SOUNDEX_REALTIME_WARMUP=1` is the default: model preparation completes on the
 worker before the adapter constructor returns. `0` is an explicit cold-start
@@ -247,7 +247,7 @@ physical-device release requirement.
 
 ## V5 calibration and circular phase inputs
 
-The [goal-refinement experiment](goal-refinement-20261011.md) completed both
+The [goal-refinement experiment](studies/goal-refinement-20261011.md) completed both
 eight-epoch continuations before benchmarking. On Apple M5 Max, 44.1/48 kHz,
 mono/stereo, ORT single-threaded, the selected calibrated model's synchronous
 whole-hop p99 was 0.973–1.677 ms; its ONNX is 3,309,786 bytes. The optional circular
@@ -267,7 +267,7 @@ continuous finite output do not establish correct restored detail or listening q
 
 ## V6 deployment-aware continuation
 
-The [V6 experiment](deployment-refinement-20261011.md) retains the 806,276-parameter
+The [V6 experiment](studies/deployment-refinement-20261011.md) retains the 806,276-parameter
 architecture and 3,309,786-byte ONNX. On this M5 Max, single-threaded ORT synchronous
 whole-hop p99 was 0.642–1.396 ms across 44.1/48 kHz mono/stereo, with peak RSS
 35.70 MiB. One sequential run does not establish a model-speed improvement.
@@ -291,7 +291,7 @@ the harness only, not SoundEx processing or callback behavior.
 
 ## Representation and capacity study
 
-The [architecture study](architecture-study-20261011.md) compares the unchanged
+The [architecture study](studies/architecture-study-20261011.md) compares the unchanged
 806,276-parameter control with 905,734-parameter polar/gain-shape branches and a
 1,399,942-parameter gain-shape branch. The largest ONNX is 5,699,677 bytes (5.44 MiB),
 within the 2M / 8 MiB limits, and adds no lookahead or buffering.

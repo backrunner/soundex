@@ -140,6 +140,7 @@ pub struct ContextHeadStream {
     failed: bool,
     fusion_ablation: FusionAblation,
     condition_ablation: ConditionAblation,
+    pair_probe: Option<super::pair_probe::PairProbe>,
     stage_trace: Option<super::stage_trace::StageTrace>,
 }
 
@@ -214,6 +215,7 @@ impl ContextHeadStream {
                 ),
         );
         Ok(Self {
+            pair_probe: None,
             stage_trace: None,
             fusion_ablation,
             condition_ablation,
@@ -324,6 +326,18 @@ impl ContextHeadStream {
             } else {
                 self.fusion_ablation
             };
+            if let Some(probe) = &mut self.pair_probe {
+                probe.apply(
+                    self.hops,
+                    c,
+                    channel,
+                    &self.config,
+                    self.prediction
+                        .slice_mut(s![c, .., .., ..])
+                        .as_slice_mut()
+                        .unwrap(),
+                )?;
+            }
             let info = channel.finish_hop_ablation(
                 self.prediction.slice(s![c, .., .., ..]),
                 &self.config,
@@ -378,6 +392,28 @@ impl ContextHeadStream {
         Ok(value)
     }
 
+    /// Attach an offline, per-hop pair intervention to a fresh diagnostic stream.
+    pub fn load_pair_probe(&mut self, path: &Path, hops: usize) -> Outcome<()> {
+        if self.hops != 0
+            || self.fusion_ablation != FusionAblation::PhaseOnlyHf
+            || self.condition_ablation != ConditionAblation::Native
+        {
+            return Err(
+                "pair probe requires fresh native condition and localized HF fusion".into(),
+            );
+        }
+        self.pair_probe = Some(super::pair_probe::PairProbe::load(
+            path,
+            hops,
+            self.channels.len(),
+        )?);
+        Ok(())
+    }
+
+    pub fn pair_observations(&self) -> Option<&[[f64; 11]]> {
+        self.pair_probe.as_ref().map(|p| p.records.as_slice())
+    }
+
     pub fn enhancing(&self) -> bool {
         self.channels
             .iter()
@@ -400,6 +436,9 @@ impl ContextHeadStream {
     }
 
     pub fn reset(&mut self) {
+        if let Some(probe) = &mut self.pair_probe {
+            probe.records.clear();
+        }
         for channel in &mut self.channels {
             channel.reset();
         }

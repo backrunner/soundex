@@ -6,6 +6,8 @@ pub mod ablation;
 #[cfg(feature = "ort-backend")]
 pub mod context_head;
 #[cfg(feature = "ort-backend")]
+mod pair_probe;
+#[cfg(feature = "ort-backend")]
 mod stage_trace;
 
 /// Experimental four-input model through the actual bounded callback/worker path.

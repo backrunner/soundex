@@ -6,6 +6,8 @@ pub enum FusionAblation {
     Current,
     MagnitudeOnly,
     PhaseOnly,
+    PhaseOnlyHf,
+    PhaseOnlyHfTransition,
     Unfused,
     SafetyOnly,
 }
@@ -16,9 +18,39 @@ impl FusionAblation {
             Self::Current => "current",
             Self::MagnitudeOnly => "magnitude-only",
             Self::PhaseOnly => "phase-only",
+            Self::PhaseOnlyHf => "phase-only-hf",
+            Self::PhaseOnlyHfTransition => "phase-only-hf-transition",
             Self::Unfused => "unfused",
             Self::SafetyOnly => "safety-only",
         }
+    }
+
+    /// Diagnostic routing on the physical frequency grid. Fully synthesized
+    /// bins keep the ordinary native result in the localized modes.
+    #[cfg(any(feature = "ort-backend", test))]
+    pub(crate) fn uses_model_magnitude(
+        self,
+        bin: usize,
+        sample_rate: u32,
+        fft_size: usize,
+        weight: f32,
+    ) -> bool {
+        match self {
+            Self::Current | Self::MagnitudeOnly => false,
+            Self::PhaseOnlyHf | Self::PhaseOnlyHfTransition => {
+                let high = bin * sample_rate as usize >= 8000 * fft_size;
+                high && weight < 1.0 && (self == Self::PhaseOnlyHf || weight > 0.0)
+            }
+            Self::PhaseOnly | Self::Unfused | Self::SafetyOnly => true,
+        }
+    }
+
+    #[cfg(any(feature = "ort-backend", test))]
+    pub(crate) fn retains_phase_fusion(self) -> bool {
+        matches!(
+            self,
+            Self::Current | Self::PhaseOnly | Self::PhaseOnlyHf | Self::PhaseOnlyHfTransition
+        )
     }
 }
 
@@ -29,6 +61,8 @@ impl std::str::FromStr for FusionAblation {
             "current" => Ok(Self::Current),
             "magnitude-only" => Ok(Self::MagnitudeOnly),
             "phase-only" => Ok(Self::PhaseOnly),
+            "phase-only-hf" => Ok(Self::PhaseOnlyHf),
+            "phase-only-hf-transition" => Ok(Self::PhaseOnlyHfTransition),
             "unfused" => Ok(Self::Unfused),
             "safety-only" => Ok(Self::SafetyOnly),
             _ => Err("unknown diagnostic fusion ablation"),
@@ -98,5 +132,28 @@ mod tests {
         }
         assert!("typo".parse::<ConditionAblation>().is_err());
         assert!("typo".parse::<FusionAblation>().is_err());
+    }
+}
+
+#[cfg(test)]
+mod crossover_control_tests {
+    use super::FusionAblation;
+
+    #[test]
+    fn localized_controls_only_route_the_registered_bins() {
+        for (rate, boundary) in [(44_100, 47), (48_000, 43)] {
+            let hf = FusionAblation::PhaseOnlyHf;
+            let transition = FusionAblation::PhaseOnlyHfTransition;
+            assert!(hf.retains_phase_fusion() && transition.retains_phase_fusion());
+            assert!(!hf.uses_model_magnitude(boundary - 1, rate, 256, 0.5));
+            assert!(!transition.uses_model_magnitude(boundary - 1, rate, 256, 0.5));
+            assert!(hf.uses_model_magnitude(boundary, rate, 256, 0.0));
+            assert!(!transition.uses_model_magnitude(boundary, rate, 256, 0.0));
+            for mode in [hf, transition] {
+                assert!(mode.uses_model_magnitude(boundary, rate, 256, 0.5));
+                assert!(!mode.uses_model_magnitude(boundary, rate, 256, 1.0));
+                assert_eq!(mode.as_str().parse::<FusionAblation>(), Ok(mode));
+            }
+        }
     }
 }

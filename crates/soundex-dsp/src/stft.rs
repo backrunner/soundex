@@ -226,6 +226,12 @@ impl StftSynthesizer {
         }
     }
 
+    /// Windowed numerator already accumulated for the next output hop.
+    /// Valid before adding the current frame, per physical synthesis channel.
+    pub fn pending_hop(&self) -> &[f32] {
+        &self.overlap_buffer[..self.hop_size]
+    }
+
     /// Reset the overlap buffer state.
     pub fn reset(&mut self) {
         self.overlap_buffer.fill(0.0);
@@ -316,6 +322,29 @@ mod tests {
             maximum_error < 1e-5,
             "1024/512 impulse or final-tail error was {maximum_error:.3e}"
         );
+    }
+
+    #[test]
+    fn pending_hop_tracks_windowed_numerator_and_resets_per_channel() {
+        let mut left = StftSynthesizer::new(256, 128);
+        let mut right = StftSynthesizer::new(256, 128);
+        let mut analyzer = StftAnalyzer::new(256, 128);
+        let mut signal = [0.; 256];
+        signal[160] = 0.75;
+        let frame = analyzer.analyze(&signal);
+        let expected = 0.75 * window::hann(256)[160].powi(2);
+        left.synthesize(&frame);
+        assert!((left.pending_hop()[32] - expected).abs() < 1e-6);
+        assert!(right.pending_hop().iter().all(|v| *v == 0.));
+        right.synthesize(&frame);
+        left.reset();
+        assert!(left.pending_hop().iter().all(|v| *v == 0.));
+        assert!((right.pending_hop()[32] - expected).abs() < 1e-6);
+        let silence = analyzer.analyze(&[0.; 256]);
+        let next = right.synthesize(&silence);
+        let denom = window::hann(256)[32].powi(2) + window::hann(256)[160].powi(2);
+        assert!((next[32] - expected / denom).abs() < 1e-6);
+        assert!(right.pending_hop().iter().all(|v| v.abs() < 1e-8));
     }
 
     #[test]

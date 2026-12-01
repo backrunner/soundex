@@ -1,0 +1,53 @@
+# P98 signed corrections to original high-frequency magnitudes
+
+Allowing a frozen model's correction to reverse or grow reduced three compressed-input error means in all four native cross-schedule comparisons. Clean-input high-frequency magnitude error rose 7.60–9.71% against the frozen parent. A second experiment constrained clean correction power during fitting. It reduced that cost to 0.005–0.475%, with a paired advantage against P97 in only one fit direction. Both experiments missed their registered joint criteria.
+
+## Hypothesis, controls and exposure
+
+[P97](shared-support-p97.md) found that 27–42% of the required high-frequency correction power had the opposite sign to the frozen generator's correction on the transfer grid. P98 tests whether the current input predicts this missing direction. At each eligible bin, let A be the observed linear magnitude, B the frozen prediction and R the aligned lossless reference. The target is R−A on compressed input and zero on the corresponding clean input. The candidate learns g(x)(B−A) + h(x)S, where S is the current frame's HF RMS above the frontend floor. Both g and h use the same eight current-hop coordinates as P97. A gain-only arm removes P97's clipping with its exact coefficients. A second control uses the candidate's exact 16 fitted coefficients and projects its correction onto the segment between A and B. Only this projection differs within the matched pair.
+
+Each fit uses a single FP64 least-squares solve with the inherited standardized slope ridge. The four starting generators come from two P96 origins and two crop schedules. Each schedule has 640 aligned paired and clean slots from 80 recordings, with 512 music and 128 speech draws. Their inherited unique supervised durations are 272.27 and 274.50 seconds. The study fitted diagnostic heads with zero generator updates. Twelve graphs froze before the primary scores. Eligibility uses the physical channel's active 8 kHz and higher bins with native magnitude weight below one. Fitting uses the intersection of the two input masks. Inference has only its own mask. Magnitudes have a physical floor and ceiling, and phase and state come from the frozen model.
+
+Each transfer direction has 328 slots from 41 opposite-schedule music recordings, separated from the head's fit by file, decoded PCM and connected work aliases. Every slot enters, including zero-intersection slots. The Rust review covers 80 paired and 80 clean mono views from 74 TRAIN recordings and 16 previously exposed stereo AAC works, 176 cases per experiment. The cross-schedule native subsets contain 24 or 21 recordings per cell. Each recording has equal weight after averaging its cases. The intervals use 2,000 paired recording bootstraps at seed 71. The four cells reuse two panels. The same recordings were examined during previous research. Artist independence and population coverage by genre and region have not been established.
+
+## Primary experiment
+
+Values are percent changes in recording-mean error. Negative values favor the signed candidate. Native compressed-input columns compare against the P97 spectral model under the same fusion. The direct column compares against the identical-coefficient clipped control. Clean output compares against the frozen P96 parent under the same localized fusion.
+
+| Fit / origin | Direct paired HF magnitude | Native paired HF magnitude | Native paired shape-change power | Native paired attack RMS | Native clean HF magnitude | Native clean full PCM RMS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 851 / 12 | +4.775 | −0.273 | −0.638 | −0.319 | +7.733 | +0.432 |
+| 851 / 13 | +4.996 | −0.361 | −1.203 | −0.428 | +7.599 | +0.426 |
+| 852 / 12 | +0.315 | −0.238 | −0.321 | −0.246 | +9.707 | +2.086 |
+| 852 / 13 | +0.627 | −0.045 | −0.386 | −0.223 | +7.950 | +1.745 |
+
+The primary passes 0/4 direct, 4/4 compressed native and 0/4 clean native cells. All four native paired magnitude intervals include zero against either P97 or the clipped control. One shape and one attack interval exclude zero in the favorable direction against each comparator. All four intervals exclude zero in the adverse direction for each clean metric. In 851/12, source `8f31dbf3a78c` goes from 0.00000162 to 0.00010468 PCM RMS on native clean HF magnitude error (−115.8 to −79.6 dBFS). Its compressed HF error also rises from 0.00188591 to 0.00190962 against P97. Full per-recording differences are preserved.
+
+On the complete direct transfer grid, paired RMS improves 0.32–1.28% over the gain-only arm but worsens 0.24–4.91% against P97. Clean shared-grid RMS reaches 0.0000597–0.0000827 PCM (−84.5 to −81.6 dBFS), versus 0.000000586–0.000000904 (−124.6 to −120.9 dBFS) for its clipped twin. Against the P97 fit-power-matched scalar, all four native paired means improve on each primary metric, including magnitude by 0.043–0.349%. On raw model overlap-add output, three of four paired magnitude means improve versus P97, as do all four shape-change and attack means. After native fusion, HF envelope error still increases 0.11–0.58% versus P97, and coherent HF waveform error has mixed signs.
+
+Against untreated compression, the complete model and DSP path reduces native cross-panel HF magnitude error 1.68–5.32%, with all four intervals below zero. Within-band shape-change error increases in three cells and attack error increases in two. Against identity through native DSP, the three paired error means fall in all four cells. On the 16 exposed stereo AAC works all three means also fall in all four cells versus P97. These comparisons include the frozen generator and the fusion policy.
+
+## Where the signed correction helps
+
+A post-score trace replay applies both arms to exactly the same cross-schedule clips. On that smaller panel, the signed arm improves the **direct shared-grid** paired magnitude RMS by 0.56–1.57% versus its clipped twin, before synthesis. The analytic grid and Rust predictions give the same direction in every cell. Across the full 41-source panel per schedule the same contrast reverses. Direct predictions on native paired clips also improve squared error in both the shared bins and the bins eligible only on compressed input, while clean-only and shared clean error both increase. The native subset and the full transfer grid therefore give different answers even with the same magnitude ruler.
+
+Grouping the full transfer grid by the original reference reveals the specific error. Of the applied paired correction power, 95.45–99.66% lies beyond B in the parent's direction, and 0.06–3.52% reverses the parent. At positions where the target itself requires reversal, the candidate gives the correct sign for only 11.3–42.0% of the required correction energy. It increases squared error there in all four cells relative to its clipped twin. It reduces error in all four where the target requires amplification. It also increases error where the target is already reachable by interpolation. These labels use the original recording for diagnosis. Their power shares neither count frequency bins nor measure audibility.
+
+## Clean-budget follow-up
+
+After inspecting the primary direct scores, a separate registration fixed the P97 spectral arm's existing clean fit power as the constraint. A quadratic constrained solve refits the same 16 coefficients with the original ridge and a clean-power multiplier. Its control scales the unconstrained P98 coefficients uniformly until its realized clean fit power matches the refit after physical magnitude flooring. The scalar ranges from 0.0215 to 0.1188. After FP32 export-coefficient rounding the scored fit-grid power sums match within 0.00005% in every cell. All eight graphs froze before follow-up scoring. The primary decision remains recorded independently.
+
+| Fit / origin | Direct paired RMS vs scalar | Direct clean RMS vs scalar | Native paired HF RMS vs scalar | Native paired HF RMS vs P97 | Native clean HF RMS vs P96 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 851 / 12 | −2.274% | −36.02% | −0.650% | +0.164% | +0.475% |
+| 851 / 13 | −0.202% | −32.01% | −0.591% | +0.113% | +0.458% |
+| 852 / 12 | −1.107% | −27.30% | −0.728% | −0.095% | +0.015% |
+| 852 / 13 | −1.336% | −15.66% | −0.692% | −0.070% | +0.005% |
+
+The refit beats uniform attenuation on all three native paired means in every cell. Against P97 spectral, paired magnitude, shape-change and attack all worsen on 851 and all improve on 852. Each of these twelve intervals includes zero. Against frozen P96 the full PCM clean error also rises in every cell (+0.0010–0.0255%). The complete follow-up passes 0/4 direct, 2/4 native paired and 0/4 native clean cells. On `174a0beb4171` at 851/12, native clean HF magnitude error increases from 0.00001676 to 0.00002568 PCM RMS. The fit clean budget does not by itself establish a transfer bound.
+
+## Decision and reproduction
+
+The milestone now includes an isolated effect of signed magnitude freedom and a matched clean-power experiment. It supports a narrower next experiment. Test whether causal local spectral history can identify **when to reverse** relative to P97. Fix the magnitude scale and clean budget across a current-hop control and a history-conditioned direction estimator. Include a repeated-current-hop ablation, report target-energy-weighted sign on both reversal and amplification cases, and keep the complete direct and native clean screens. New recording reservations, speech transfer, blind listening and per-hop deployment timing remain open for qualification.
+
+The [signed model](../../training/models/signed_correction.py), [primary runner](../../training/scripts/run_signed_correction.py) and [budget runner](../../training/scripts/audit_signed_budget.py) implement the two registrations. For each, prepare from the preceding frozen study, fit both schedules with the snapshotted code, freeze, score both direct panels, then render the native review. The local evidence root is `data/runs/signed-correction-p98-20261120/`. It contains the registrations, model hashes, all score vectors, adverse recordings, both decision files, the relative-effect figure and the independent audits. The compact verifier reproduces 512 direct and 2,304 native recording estimates and intervals for the primary, and 200 direct and 1,656 native for the follow-up. The native trace checks cover 360 label/graph/case combinations and 7,709,040 magnitude values. All meet the inherited arithmetic tolerance, with maximum discrepancies of 0.0001831 dB and 3.43e−9 calibrated single-bin PCM RMS. Phase and outside-mask magnitude match exactly on these traces. The full training suite passes 1,070 tests with 269 warnings. No fresh listening or real-time qualification was performed.
