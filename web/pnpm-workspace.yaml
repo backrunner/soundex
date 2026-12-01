@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+  workerd: true
+minimumReleaseAgeExclude:
+  - svedocs-cli@0.4.0
+  - svedocs@0.4.0

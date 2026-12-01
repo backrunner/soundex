@@ -53,4 +53,7 @@ criterion/
 /web/node_modules/
 /web/.svelte-kit/
 /web/build/
+/web/dist/
+/web/.svedocs/
 /web/.wrangler/
+/web/static/og/

@@ -51,6 +51,34 @@ def anchors(text: str) -> set[str]:
     return result
 
 
+def resolve_web_route(web_root: Path, route: str) -> Path | None:
+    clean = route.strip("/")
+    candidates = (
+        [web_root / "content/pages/index.md", web_root / "src/routes/+page.svelte"]
+        if not clean
+        else [
+            web_root / "content" / f"{clean}.md",
+            web_root / "content" / clean / "index.md",
+            web_root / "content/pages" / f"{clean}.md",
+            web_root / "content/pages" / clean / "index.md",
+            web_root / "src/routes" / clean / "+page.svelte",
+        ]
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def resolve_target(name: str, path: Path, raw_path: str) -> Path:
+    unquoted = unquote(raw_path)
+    if name.startswith("web/content/") and unquoted.startswith("/"):
+        found = resolve_web_route(ROOT / "web", unquoted)
+        if found is not None:
+            return found
+    return (path.parent / unquoted).resolve() if unquoted else path
+
+
 def check() -> int:
     names = subprocess.check_output(
         ["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "*.md"],
@@ -76,9 +104,7 @@ def check() -> int:
                 parsed = urlsplit(target)
                 if parsed.scheme or parsed.netloc:
                     continue
-                destination = (
-                    (path.parent / unquote(parsed.path)).resolve() if parsed.path else path
-                )
+                destination = resolve_target(name, path, parsed.path)
                 if not destination.exists():
                     failures.append(f"{name}:{number}: missing relative target {target}")
                 elif parsed.fragment and destination.suffix == ".md":
