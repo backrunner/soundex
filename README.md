@@ -12,7 +12,10 @@ SoundEx is a Rust library, CLI, audio workbench, and PyTorch research pipeline f
 | --- | --- | --- |
 | `soundex-dsp` | `crates/soundex-dsp` | Causal STFT/WOLA (FFT 256 / hop 128), bandwidth gate, crossover, phase smoothing, limiter, envelope/hole fill, and stereo decorrelation |
 | `soundex-core` | `crates/soundex-core` | Streaming & offline `SoundExProcessor`, lock-free `RealtimeProcessor` worker (`256`-frame fixed delay), `.sxenv` and ONNX inference |
-| `soundex-cli` | `crates/soundex-cli` | Audio file decode/enhance/encode CLI (`MP3`, `AAC`, `FLAC`, `WAV`, `OGG`) |
+| `soundex-io` | `crates/soundex-io` | Multi-format decoding (`MP3`, `AAC/M4A`, `FLAC`, `WAV`, `OGG`), `rubato` `44.1/48 kHz` resampling, stereo downmix, and WAV encoding |
+| `soundex-cli` | `crates/soundex-cli` | Audio file decode/enhance/encode CLI (`MP3`, `AAC/M4A`, `FLAC`, `WAV`, `OGG`) |
+| `soundex-server` | `crates/soundex-server` | Local HTTP + WebSocket API for Audio Lab streaming, batch enhancement, and strictly blinded ABX packs |
+| `web` | `web/` | Engineered `svedocs` documentation site, real-time Stream/Batch Audio Lab (`/workbench`), and Blind ABX Studio (`/abx`) |
 | `training` | `training/` | PyTorch training, export (`export_onnx.py`, `export_envelope.py`), and evaluation suite ([scripts index](training/scripts/INDEX.md)) |
 | `docs` | `docs/` | Engineering standards, registries, and archived [study reports](docs/studies/README.md) |
 
@@ -52,7 +55,20 @@ cargo run --locked -p soundex-cli -- target/demo/input.wav \
   --output target/demo/cli-output.wav --bits 24
 ```
 
-Supports `MP3`, `AAC`, `FLAC`, `WAV`, and `OGG Vorbis` input and `16`/`24`-bit PCM or `32`-bit float WAV output.
+Supports `MP3`, `AAC`, `M4A`, `FLAC`, `WAV`, and `OGG Vorbis` input and `16`/`24`-bit PCM or `32`-bit float WAV output.
+
+### Workbench, Docs & Blind ABX Studio
+
+Launch the local Rust backend (`127.0.0.1:4780`) alongside the `svedocs` documentation and SvelteKit Audio Lab (`http://127.0.0.1:5173`):
+
+```bash
+make dev
+# or: ./scripts/dev-workbench.sh
+```
+
+- **Docs Site (`/docs`)**: Architecture, real-time contract, evaluation protocol, and P107–P123 research summaries.
+- **Audio Lab (`/workbench`)**: Import WAV/FLAC/MP3/M4A/OGG or diagnostic clips; inspect **Real-Time Stream Mode** (`RealtimeProcessor` WebSocket audio, live Before/After spectrum + waterfall, per-hop worker compute latency chart) or **One-Shot Batch Mode** (LTAS, spectrograms, Wet/Dry/Delta audition, 16/24/32f WAV export).
+- **Blind ABX Studio (`/abx`)**: Conduct the 27-trial `soundex-p123-abx-v1` listening test with 8 ms equal-power crossfades, persistent draft storage, JSON export, and server-side binomial unblinding only upon full completion.
 
 ## Real-time integration
 
