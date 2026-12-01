@@ -63,6 +63,10 @@ pub struct RealtimeWorkerStats {
     pub discarded_input_hops: u64,
     /// Late predictions or predictions dropped from a full result queue.
     pub discarded_output_hops: u64,
+    /// Most recent submission-to-worker-start wall time, in nanoseconds.
+    pub last_queue_wait_ns: u64,
+    /// Most recent worker processing wall time, in nanoseconds.
+    pub last_processing_ns: u64,
     /// Maximum submission-to-worker-start wall time, in nanoseconds.
     pub max_queue_wait_ns: u64,
     /// Maximum worker processing wall time, in nanoseconds.
@@ -191,6 +195,8 @@ impl RealtimeProcessor {
             warmup_ns: self.control.warmup_ns.load(Ordering::Relaxed),
             discarded_input_hops: self.control.discarded_inputs.load(Ordering::Relaxed),
             discarded_output_hops: self.control.discarded_outputs.load(Ordering::Relaxed),
+            last_queue_wait_ns: self.control.last_queue_wait_ns.load(Ordering::Relaxed),
+            last_processing_ns: self.control.last_processing_ns.load(Ordering::Relaxed),
             max_queue_wait_ns: self.control.max_queue_wait_ns.load(Ordering::Relaxed),
             max_processing_ns: self.control.max_processing_ns.load(Ordering::Relaxed),
             idle_sleeps: self.control.idle_sleeps.load(Ordering::Relaxed),

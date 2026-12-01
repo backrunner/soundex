@@ -14,6 +14,7 @@ repository = "https://github.com/backrunner/soundex"
 # Internal crates
 soundex-core = { path = "crates/soundex-core" }
 soundex-dsp = { path = "crates/soundex-dsp" }
+soundex-io = { path = "crates/soundex-io" }
 
 # Inference
 ort = {
@@ -27,10 +28,15 @@ ndarray = "0.17"
 rustfft = "6.2"
 realfft = "3.5"
 
-# Audio I/O (CLI only)
-symphonia = { version = "0.5", features = ["mp3", "aac", "flac", "wav", "ogg", "vorbis"] }
+# Audio I/O (CLI & Server)
+symphonia = { version = "0.5", features = ["mp3", "aac", "isomp4", "flac", "wav", "ogg", "vorbis"] }
 hound = "3.5"
 rubato = "0.16"
+
+# HTTP / WebSocket Server
+axum = { version = "0.8", features = ["ws", "multipart"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs", "net", "signal"] }
+tower-http = { version = "0.6", features = ["cors", "fs", "trace"] }
 
 # CLI
 clap = { version = "4", features = ["derive"] }

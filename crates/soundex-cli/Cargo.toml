@@ -14,8 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 soundex-core.workspace = true
-symphonia.workspace = true
-hound.workspace = true
+soundex-io.workspace = true
 clap.workspace = true
 indicatif.workspace = true
 anyhow.workspace = true

@@ -46,6 +46,8 @@ pub(super) struct Control {
     pub discarded_outputs: AtomicU64,
     pub max_queue_wait_ns: AtomicU64,
     pub max_processing_ns: AtomicU64,
+    pub last_queue_wait_ns: AtomicU64,
+    pub last_processing_ns: AtomicU64,
     pub idle_sleeps: AtomicU64,
     pub max_idle_sleep_overshoot_ns: AtomicU64,
     pub idle_sleep_overshoot: super::latency::Histogram,

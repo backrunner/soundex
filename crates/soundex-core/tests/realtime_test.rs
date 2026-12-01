@@ -67,6 +67,7 @@ fn actual_worker_rejoins_after_saturation_without_changing_dry_delay() {
             assert_eq!(output, input);
         }
         assert!(processor.stats().accepted_hops > before + 20);
+        assert!(processor.worker_stats().last_processing_ns > 0);
         assert!(!processor.stats().worker_failed);
         processor.shutdown();
     }
@@ -125,6 +126,8 @@ fn construction_prepares_both_batches_before_accepting_audio() {
     assert!(worker.warmup_ns > 0);
     assert_eq!(worker.processed_hops, 0);
     assert_eq!(worker.max_processing_ns, 0);
+    assert_eq!(worker.last_processing_ns, 0);
+    assert_eq!(worker.last_queue_wait_ns, 0);
     assert_eq!(processor.stats().output_frames, 0);
     assert!(!processor.stats().worker_failed);
     processor.shutdown();

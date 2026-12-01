@@ -21,6 +21,7 @@ imports and contract tests depend on them directly.
 - `run_stereo_ms_p121.py` & `diagnose_stereo_learned_p121.py` — P121 causal mid/side GRU training and evaluation
 - `diagnose_hole_fill_p122.py` — P122 retained-band hole filling evaluation and native check
 - `build_abx_p123.py` — P123 27-trial blinded ABX + closer-to-reference listening pack builder
+- `score_abx_p123.py` — Offline binomial scorer for exported `soundex-p123-abx-v1` responses against an answer key
 
 ## 2. Core training, export & CI checks
 

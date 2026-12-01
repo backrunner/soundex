@@ -116,6 +116,7 @@ pub(super) fn spawn<P: Processor>(
                     if let Some(at) = packet.submitted_at {
                         let elapsed = started.saturating_duration_since(at).as_nanos() as u64;
                         control.queue_wait.record(elapsed);
+                        control.last_queue_wait_ns.store(elapsed, Ordering::Relaxed);
                         control
                             .max_queue_wait_ns
                             .fetch_max(elapsed, Ordering::Relaxed);
@@ -158,14 +159,18 @@ pub(super) fn spawn<P: Processor>(
                             control.presentation_sequence.load(Ordering::Acquire),
                         );
                     }
-                    control.processing.record(elapsed.as_nanos() as u64);
+                    let processing_ns = elapsed.as_nanos() as u64;
+                    control.processing.record(processing_ns);
                     control.processed.fetch_add(1, Ordering::Relaxed);
                     if state_warming {
                         control.state_warmup.fetch_add(1, Ordering::Relaxed);
                     }
                     control
+                        .last_processing_ns
+                        .store(processing_ns, Ordering::Relaxed);
+                    control
                         .max_processing_ns
-                        .fetch_max(elapsed.as_nanos() as u64, Ordering::Relaxed);
+                        .fetch_max(processing_ns, Ordering::Relaxed);
                     if elapsed >= period {
                         control.processing_overruns.fetch_add(1, Ordering::Relaxed);
                     }
