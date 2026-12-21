@@ -55,4 +55,5 @@ overlapping predictions and returns real and imaginary components in planes
 
 ## License
 
-The model code is available under [Apache 2.0](LICENSE). See [NOTICE](NOTICE).
+The model code is available under [Apache 2.0](LICENSE). See [NOTICE](NOTICE),
+[license scope](legal/LICENSING.md) and [weight licensing](MODEL_WEIGHTS_LICENSE.md).

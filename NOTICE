@@ -1,5 +1,8 @@
 SoundEx
 Copyright 2026 BackRunner and SoundEx Contributors
 
-The model source code is licensed under the Apache License, Version 2.0.
-See LICENSE. PyTorch is a separate dependency with its own license.
+The SoundEx model code and documentation are licensed under the Apache
+License, Version 2.0. See LICENSE.
+
+This distribution contains no pretrained weights. See MODEL_WEIGHTS_LICENSE.md.
+PyTorch is a separate dependency with its own license and notices.
