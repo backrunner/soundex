@@ -1,0 +1,12 @@
+# Only reviewed distribution files may enter this repository.
+*
+!/.gitignore
+!/LICENSE
+!/NOTICE
+!/README.md
+!/pyproject.toml
+!/soundex/
+!/soundex/__init__.py
+!/soundex/causal.py
+!/soundex/offline.py
+!/soundex/rolling_spectrum.py
