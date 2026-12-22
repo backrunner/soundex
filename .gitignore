@@ -8,11 +8,16 @@
 !/pyproject.toml
 !/legal/
 !/legal/LICENSING.md
+!/legal/NC_RESEARCH_WEIGHTS_LICENSE.md
 !/soundex/
 !/soundex/__init__.py
 !/soundex/causal.py
+!/soundex/losses.py
 !/soundex/offline.py
 !/soundex/rolling_spectrum.py
+!/soundex/stft.py
+!/soundex/teacher.py
+!/soundex/train.py
 
 # Keep development history, data, experiments and local exports private.
 /docs/

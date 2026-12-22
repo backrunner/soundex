@@ -431,3 +431,57 @@ class CausalBandSplitGenerator(nn.Module):
         safe_imag = torch.where(power > 1e-20, imag, torch.zeros_like(imag))
         phase = torch.atan2(safe_imag, safe_real)
         return torch.stack((magnitude_db, phase), dim=1), next_state
+
+
+STREAMING_CONFIGS: dict[str, dict[str, object]] = {
+    "live": {
+        "token_width": 96,
+        "dilations": (1, 2, 4, 8, 16),
+        "gru_layers": 1,
+        "history_window": 256,
+    },
+    "wide": {
+        "token_width": 192,
+        "dilations": (1, 2, 4, 8, 16),
+        "gru_layers": 1,
+        "history_window": 256,
+    },
+    "pro": {
+        "token_width": 216,
+        "dilations": (1, 2, 4, 8, 16),
+        "gru_layers": 2,
+        "history_window": 2048,
+    },
+    "ultra": {
+        "token_width": 360,
+        "dilations": (1, 2, 4, 8, 8),
+        "gru_layers": 4,
+        "history_window": 2048,
+    },
+}
+
+STREAMING_ALIASES: dict[str, str] = {
+    "lite": "live",
+    "tier3_lite_cpu": "live",
+    "tier2_pro_cpu": "pro",
+    "tier1_ultra_gpu": "ultra",
+}
+
+
+def resolve_streaming_size(size: str) -> str:
+    canonical = STREAMING_ALIASES.get(size, size)
+    if canonical not in STREAMING_CONFIGS:
+        expected = tuple(STREAMING_CONFIGS)
+        raise ValueError(f"unknown streaming size {size!r}; expected one of {expected}")
+    return canonical
+
+
+def build_streaming_model(size: str = "live") -> CausalBandSplitGenerator:
+    """Build a randomly initialized causal streaming model with explicit state."""
+    canonical = resolve_streaming_size(size)
+    cfg = STREAMING_CONFIGS[canonical]
+    return CausalBandSplitGenerator(
+        unit_circle_phase=True,
+        deadzone_gate=False,
+        **cfg,
+    )
